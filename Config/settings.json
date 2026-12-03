@@ -12,7 +12,7 @@
   "OpenExternalLogsByDefault": false,
   "AlwaysOnTop": false,
   "CustomLogoPath": "",
-  "freshstart": "true",
-  "DisabledAddons": "maintenance-report",
+  "freshstart": "false",
+  "DisabledAddons": "",
   "ModuleOrder": "toolbox,app-manager,system-cleaner,startup-manager,hardware-monitor,maintenance-report"
 }

@@ -66,6 +66,8 @@
     <Compile Include="src\Platform\Win11CompatAdvisor.cs" />
     <Compile Include="src\Platform\KnownIssuesEngine.cs" />
     <Compile Include="src\Platform\PlatformDiagnosticService.cs" />
+    <Compile Include="src\Platform\WindowsSecurityInspector.cs" />
+    <Compile Include="src\Platform\GitHubUpdateChecker.cs" />
     <Compile Include="src\Debloater\DebloaterCatalog.cs" />
     <Compile Include="src\Debloater\DebloaterEngine.cs" />
     <Compile Include="src\Debloater\SystemRestoreHelper.cs" />

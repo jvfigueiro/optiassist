@@ -101,7 +101,10 @@ namespace OptiAssist
         {
             LoadApplicationSettings();
 
-            if (_settings != null && (string.Equals(_settings.FreshStart, "true", StringComparison.OrdinalIgnoreCase) || string.IsNullOrEmpty(_settings.FreshStart)))
+            bool skipWizardForPortableArg = (App.CurrentStartupArgs != null && App.CurrentStartupArgs.Portable);
+            if (!skipWizardForPortableArg &&
+                _settings != null &&
+                (string.Equals(_settings.FreshStart, "true", StringComparison.OrdinalIgnoreCase) || string.IsNullOrEmpty(_settings.FreshStart)))
             {
                 bool completed = AppDeploymentHelper.ShowWelcomeWizard(this, _settings, Log);
                 if (!completed)
@@ -110,6 +113,10 @@ namespace OptiAssist
                     return;
                 }
                 LoadApplicationSettings();
+            }
+            else if (skipWizardForPortableArg)
+            {
+                Log("[STARTUP] Launched with --portable CLI argument; skipping first-run wizard.");
             }
 
             LoadAppLogo();
@@ -124,7 +131,28 @@ namespace OptiAssist
                 RefreshHardwareAsync();
             }
 
+            if (App.CurrentStartupArgs != null && !string.IsNullOrEmpty(App.CurrentStartupArgs.InitialTab))
+            {
+                ApplyStartupInitialTab(App.CurrentStartupArgs.InitialTab);
+            }
+
             FluentIcons.UpgradeVisualTree(this);
+        }
+
+        private void ApplyStartupInitialTab(string initialTab)
+        {
+            if (string.IsNullOrWhiteSpace(initialTab)) return;
+            string t = initialTab.Trim().ToLowerInvariant();
+            if (t == "tools" || t == "admin") NavigateToWindowsToolsTab(WinToolsTab_Admin);
+            else if (t == "security" || t == "defender") NavigateToWindowsToolsTab(WinToolsTab_Security);
+            else if (t == "compat" || t == "compatibility") NavigateToWindowsToolsTab(WinToolsTab_Compat);
+            else if (t == "optiboost" || t == "debloater") NavigateToWindowsToolsTab(WinToolsTab_OptiBoost);
+            else if (t == "toolbox") NavigateToAddon("toolbox");
+            else if (t == "cleaner" || t == "system-cleaner") NavigateToAddon("system-cleaner");
+            else if (t == "apps" || t == "app-manager") NavigateToAddon("app-manager");
+            else if (t == "startup" || t == "startup-manager") NavigateToAddon("startup-manager");
+            else if (t == "pcassist" || t == "hardware-monitor") NavigateToAddon("pc-assist");
+            else if (t == "report" || t == "maintenance-report") NavigateToAddon("maintenance-report");
         }
 
         private void EnsureRequiredFolders()
@@ -174,8 +202,17 @@ namespace OptiAssist
                 value.StartsWith("Protected", StringComparison.OrdinalIgnoreCase) ||
                 value.StartsWith("Encrypted", StringComparison.OrdinalIgnoreCase))
             {
-                tb.Text = LocalizationHelper.Get("Status_Active", "Active");
+                string extra = "";
+                int parenIdx = value.IndexOf('(');
+                if (parenIdx >= 0) extra = " " + value.Substring(parenIdx);
+                tb.Text = LocalizationHelper.Get("Status_Active", "Active") + extra;
                 tb.Foreground = (SolidColorBrush)FindResource("BrushSuccess");
+            }
+            else if (value.StartsWith("Partial", StringComparison.OrdinalIgnoreCase) ||
+                     value.StartsWith("Parcial", StringComparison.OrdinalIgnoreCase))
+            {
+                tb.Text = LocalizationHelper.Get("Status_Partial", "Partial");
+                tb.Foreground = (SolidColorBrush)FindResource("BrushWarning");
             }
             else if (value.StartsWith("Inativo", StringComparison.OrdinalIgnoreCase) ||
                      value.StartsWith("Inactive", StringComparison.OrdinalIgnoreCase) ||
@@ -611,7 +648,9 @@ namespace OptiAssist
                 if (chkSettingAlwaysOnTop != null) chkSettingAlwaysOnTop.IsChecked = _settings.AlwaysOnTop;
                 this.Topmost = _settings.AlwaysOnTop;
 
-                string currentLang = string.IsNullOrEmpty(_settings.Language) ? "en-US" : _settings.Language;
+                string currentLang = (App.CurrentStartupArgs != null && !string.IsNullOrEmpty(App.CurrentStartupArgs.LanguageOverride))
+                    ? App.CurrentStartupArgs.LanguageOverride
+                    : (string.IsNullOrEmpty(_settings.Language) ? "en-US" : _settings.Language);
                 ApplyLanguage(currentLang);
 
                 UpdateServiceProviderUI();
@@ -623,8 +662,11 @@ namespace OptiAssist
                 txtSettingAccentColor.Text = accent;
                 ApplyThemeAccentColor(accent);
 
-                // Load and apply theme (Light is default)
-                if (!string.IsNullOrEmpty(_settings.Theme) && _settings.Theme.Equals("Dark", StringComparison.OrdinalIgnoreCase))
+                // Load and apply theme (Light is default; CLI --dark/--light overrides for session)
+                string effectiveTheme = (App.CurrentStartupArgs != null && !string.IsNullOrEmpty(App.CurrentStartupArgs.ThemeOverride))
+                    ? App.CurrentStartupArgs.ThemeOverride
+                    : _settings.Theme;
+                if (!string.IsNullOrEmpty(effectiveTheme) && effectiveTheme.Equals("Dark", StringComparison.OrdinalIgnoreCase))
                 {
                     ApplyTheme(true);
                 }
@@ -703,6 +745,7 @@ namespace OptiAssist
             if (lblSerialNumber != null) lblSerialNumber.Text = unknown;
 
             if (txtBitLockerStatus != null) txtBitLockerStatus.Text = unknown;
+            if (txtDefenderStatus != null) txtDefenderStatus.Text = unknown;
             if (txtTpmStatus != null) txtTpmStatus.Text = unknown;
             if (txtSecureBootStatus != null) txtSecureBootStatus.Text = unknown;
             if (txtFirmwareStatus != null) txtFirmwareStatus.Text = unknown;
@@ -736,6 +779,11 @@ namespace OptiAssist
 
             txtBitLockerStatus.Text = LocalizationHelper.Get("Status_Detecting", "Checking...");
             txtBitLockerStatus.Foreground = (SolidColorBrush)FindResource("BrushWarning");
+            if (txtDefenderStatus != null)
+            {
+                txtDefenderStatus.Text = LocalizationHelper.Get("Status_Detecting", "Checking...");
+                txtDefenderStatus.Foreground = (SolidColorBrush)FindResource("BrushWarning");
+            }
             txtTpmStatus.Text = LocalizationHelper.Get("Status_Detecting", "Checking...");
             txtTpmStatus.Foreground = (SolidColorBrush)FindResource("BrushWarning");
             txtSecureBootStatus.Text = LocalizationHelper.Get("Status_Detecting", "Checking...");
@@ -847,6 +895,7 @@ namespace OptiAssist
 
             // Update bottom status bar badges
             UpdateStatusBadge(txtBitLockerStatus, info.BitLockerStatus);
+            if (txtDefenderStatus != null) UpdateStatusBadge(txtDefenderStatus, info.DefenderStatus);
             UpdateStatusBadge(txtTpmStatus, info.TpmStatus);
             UpdateStatusBadge(txtSecureBootStatus, info.SecureBootStatus);
             if (txtFirmwareStatus != null)
@@ -1400,7 +1449,7 @@ namespace OptiAssist
 
         private void BtnHeroOptimize_Click(object sender, RoutedEventArgs e)
         {
-            NavigateToWindowsToolsTab(1);
+            NavigateToWindowsToolsTab(WinToolsTab_OptiBoost);
         }
 
         private void BtnHeroClean_Click(object sender, RoutedEventArgs e)
@@ -1411,10 +1460,10 @@ namespace OptiAssist
         private void BtnHeroAttentionView_Click(object sender, RoutedEventArgs e)
         {
             if (_heroAttentionTarget == "cleaner") NavigateToAddon("system-cleaner");
-            else if (_heroAttentionTarget == "compat") NavigateToWindowsToolsTab(2);
+            else if (_heroAttentionTarget == "compat") NavigateToWindowsToolsTab(WinToolsTab_Compat);
             else if (_heroAttentionTarget == "protection") TileProtection_Click(sender, null);
             else if (_heroAttentionTarget == "reboot") TileReboot_Click(sender, null);
-            else NavigateToWindowsToolsTab(1);
+            else NavigateToWindowsToolsTab(WinToolsTab_OptiBoost);
         }
 
         private void TileSysDisk_Click(object sender, MouseButtonEventArgs e)
@@ -1429,7 +1478,7 @@ namespace OptiAssist
 
         private void TileWindows_Click(object sender, MouseButtonEventArgs e)
         {
-            NavigateToWindowsToolsTab(2);
+            NavigateToWindowsToolsTab(WinToolsTab_Compat);
         }
 
         private void TileReboot_Click(object sender, MouseButtonEventArgs e)
@@ -1454,7 +1503,7 @@ namespace OptiAssist
         {
             if (!NavigateToAddon("maintenance-report"))
             {
-                NavigateToWindowsToolsTab(1);
+                NavigateToWindowsToolsTab(WinToolsTab_OptiBoost);
             }
         }
 
@@ -1490,6 +1539,7 @@ namespace OptiAssist
                         r.ActionButtonText = d.ActionLabel;
                         r.ActionTag = d.ActionTag;
                         r.Category = d.Category;
+                        r.DetailsText = d.Notes;
                         if (d.Severity == RecommendationSeverity.Critical) r.Level = RecommendationLevel.Critical;
                         else if (d.Severity == RecommendationSeverity.Warning) r.Level = RecommendationLevel.Warning;
                         else r.Level = RecommendationLevel.Info;
@@ -1611,6 +1661,31 @@ namespace OptiAssist
                 descTb.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
                 left.Children.Add(descTb);
 
+                bool isInfoOnly = IsInfoOnlyActionTag(rec.ActionTag);
+                Border inlineDetailsBox = null;
+                if (isInfoOnly && !string.IsNullOrWhiteSpace(rec.DetailsText))
+                {
+                    inlineDetailsBox = new Border
+                    {
+                        CornerRadius = new CornerRadius(4),
+                        BorderThickness = new Thickness(1),
+                        Padding = new Thickness(8, 6, 8, 6),
+                        Margin = new Thickness(0, 6, 0, 0),
+                        Visibility = Visibility.Collapsed
+                    };
+                    inlineDetailsBox.SetResourceReference(Border.BackgroundProperty, "BrushBgCard");
+                    inlineDetailsBox.SetResourceReference(Border.BorderBrushProperty, "BrushBorderCard");
+                    TextBlock detailsTb = new TextBlock
+                    {
+                        Text = "💡 " + rec.DetailsText.Trim(),
+                        FontSize = 10.5,
+                        TextWrapping = TextWrapping.Wrap
+                    };
+                    detailsTb.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
+                    inlineDetailsBox.Child = detailsTb;
+                    left.Children.Add(inlineDetailsBox);
+                }
+
                 Grid.SetColumn(left, 0);
                 g.Children.Add(left);
 
@@ -1621,7 +1696,7 @@ namespace OptiAssist
                     Margin = new Thickness(10, 0, 0, 0)
                 };
 
-                if (!string.IsNullOrEmpty(rec.ActionButtonText))
+                if (!string.IsNullOrEmpty(rec.ActionButtonText) && (!isInfoOnly || inlineDetailsBox != null))
                 {
                     Button btn = new Button
                     {
@@ -1633,10 +1708,23 @@ namespace OptiAssist
                         VerticalAlignment = VerticalAlignment.Center,
                         Cursor = Cursors.Hand
                     };
-                    btn.SetResourceReference(Button.StyleProperty, rec.Level == RecommendationLevel.Critical ? "BtnAccent" : "BtnDefault");
-                    string actionTag = rec.ActionTag;
-                    HardwareRecommendation capturedRec = rec;
-                    btn.Click += (s, e) => ExecuteRecommendationAction(actionTag, capturedRec);
+                    btn.SetResourceReference(Button.StyleProperty, (!isInfoOnly && rec.Level == RecommendationLevel.Critical) ? "BtnAccent" : "BtnDefault");
+                    if (isInfoOnly && inlineDetailsBox != null)
+                    {
+                        Border capturedBox = inlineDetailsBox;
+                        btn.Click += (s, e) =>
+                        {
+                            capturedBox.Visibility = (capturedBox.Visibility == Visibility.Visible)
+                                ? Visibility.Collapsed
+                                : Visibility.Visible;
+                        };
+                    }
+                    else
+                    {
+                        string actionTag = rec.ActionTag;
+                        HardwareRecommendation capturedRec = rec;
+                        btn.Click += (s, e) => ExecuteRecommendationAction(actionTag, capturedRec);
+                    }
                     rightActions.Children.Add(btn);
                 }
 
@@ -1668,6 +1756,27 @@ namespace OptiAssist
             }
         }
 
+        private static bool IsInfoOnlyActionTag(string actionTag)
+        {
+            if (string.IsNullOrWhiteSpace(actionTag)) return true;
+            switch (actionTag.Trim().ToLowerInvariant())
+            {
+                case "inspect_drivers":
+                case "system_cleaner":
+                case "memory_diag":
+                case "reboot_uefi":
+                case "open_debloater":
+                case "open_compat_checker":
+                case "win11_details":
+                case "fix_transparency":
+                case "fix_ulps":
+                case "fix_gma_ui":
+                    return false;
+                default:
+                    return true;
+            }
+        }
+
         private void ExecuteRecommendationAction(string actionTag, HardwareRecommendation rec)
         {
             try
@@ -1687,24 +1796,18 @@ namespace OptiAssist
                         BtnRebootBios_Click(this, null);
                         break;
                     case "open_debloater":
-                        NavigateToWindowsToolsTab(1);
+                        NavigateToWindowsToolsTab(WinToolsTab_OptiBoost);
                         break;
                     case "open_compat_checker":
                     case "win11_details":
-                        NavigateToWindowsToolsTab(2);
+                        NavigateToWindowsToolsTab(WinToolsTab_Compat);
                         break;
                     case "fix_transparency":
                     case "fix_ulps":
-                    case "fix_abnt2_key":
                     case "fix_gma_ui":
                         ApplyPlatformQuickFix(actionTag, rec);
                         break;
-                    case "dual_channel_info":
-                    case "ssd_upgrade_info":
-                        ShowProblemDriversDialog(rec);
-                        break;
                     default:
-                        ShowProblemDriversDialog(rec);
                         break;
                 }
             }
@@ -1752,10 +1855,38 @@ namespace OptiAssist
         {
             if (_windowsToolsController == null)
             {
-                _windowsToolsController = new WindowsToolsTabsController(this, Log, () => RenderRecommendations(_hardware));
-                _windowsToolsController.AttachHosts(ccToolsDebloaterContent, ccToolsCompatContent);
+                _windowsToolsController = new WindowsToolsTabsController(this, Log, () =>
+                {
+                    RenderRecommendations(_hardware);
+                    RefreshDefenderBadgeQuick();
+                });
+                _windowsToolsController.AttachHosts(ccToolsDebloaterContent, ccToolsCompatContent, ccToolsSecurityContent);
             }
         }
+
+        private void RefreshDefenderBadgeQuick()
+        {
+            try
+            {
+                OptiAssist.Platform.SecurityFeatureLevel defLevel;
+                string st = OptiAssist.Platform.WindowsSecurityInspector.QuickDetectDefenderBadgeStatus(out defLevel);
+                if (_hardware != null)
+                {
+                    _hardware.DefenderStatus = st;
+                    _hardware.DefenderActive = (defLevel == OptiAssist.Platform.SecurityFeatureLevel.Protected);
+                }
+                if (txtDefenderStatus != null)
+                {
+                    UpdateStatusBadge(txtDefenderStatus, st);
+                }
+            }
+            catch { }
+        }
+
+        private const int WinToolsTab_Admin = 0;
+        private const int WinToolsTab_Security = 1;
+        private const int WinToolsTab_Compat = 2;
+        private const int WinToolsTab_OptiBoost = 3;
 
         private void NavigateToWindowsToolsTab(int subTabIndex)
         {
@@ -1769,33 +1900,44 @@ namespace OptiAssist
 
         private void TabToolsAdmin_Click(object sender, MouseButtonEventArgs e)
         {
-            SwitchWindowsToolsSubTab(0);
+            SwitchWindowsToolsSubTab(WinToolsTab_Admin);
         }
 
-        private void TabToolsDebloater_Click(object sender, MouseButtonEventArgs e)
+        private void TabToolsSecurity_Click(object sender, MouseButtonEventArgs e)
         {
-            SwitchWindowsToolsSubTab(1);
+            SwitchWindowsToolsSubTab(WinToolsTab_Security);
         }
 
         private void TabToolsCompat_Click(object sender, MouseButtonEventArgs e)
         {
-            SwitchWindowsToolsSubTab(2);
+            SwitchWindowsToolsSubTab(WinToolsTab_Compat);
+        }
+
+        private void TabToolsDebloater_Click(object sender, MouseButtonEventArgs e)
+        {
+            SwitchWindowsToolsSubTab(WinToolsTab_OptiBoost);
         }
 
         private void SwitchWindowsToolsSubTab(int tabIndex)
         {
-            if (tabIndex == 1 || tabIndex == 2)
+            if (tabIndex == WinToolsTab_Security || tabIndex == WinToolsTab_Compat || tabIndex == WinToolsTab_OptiBoost)
             {
                 EnsureWindowsToolsController();
+                if (tabIndex == WinToolsTab_Security && _windowsToolsController != null)
+                {
+                    _windowsToolsController.RebuildSecurityView();
+                }
             }
 
-            if (pnlToolsAdminContent != null) pnlToolsAdminContent.Visibility = (tabIndex == 0) ? Visibility.Visible : Visibility.Collapsed;
-            if (ccToolsDebloaterContent != null) ccToolsDebloaterContent.Visibility = (tabIndex == 1) ? Visibility.Visible : Visibility.Collapsed;
-            if (ccToolsCompatContent != null) ccToolsCompatContent.Visibility = (tabIndex == 2) ? Visibility.Visible : Visibility.Collapsed;
+            if (pnlToolsAdminContent != null) pnlToolsAdminContent.Visibility = (tabIndex == WinToolsTab_Admin) ? Visibility.Visible : Visibility.Collapsed;
+            if (ccToolsSecurityContent != null) ccToolsSecurityContent.Visibility = (tabIndex == WinToolsTab_Security) ? Visibility.Visible : Visibility.Collapsed;
+            if (ccToolsCompatContent != null) ccToolsCompatContent.Visibility = (tabIndex == WinToolsTab_Compat) ? Visibility.Visible : Visibility.Collapsed;
+            if (ccToolsDebloaterContent != null) ccToolsDebloaterContent.Visibility = (tabIndex == WinToolsTab_OptiBoost) ? Visibility.Visible : Visibility.Collapsed;
 
-            SetSubTabStyle(tabToolsAdmin, txtTabToolsAdmin, tabIndex == 0);
-            SetSubTabStyle(tabToolsDebloater, txtTabToolsDebloater, tabIndex == 1);
-            SetSubTabStyle(tabToolsCompat, txtTabToolsCompat, tabIndex == 2);
+            SetSubTabStyle(tabToolsAdmin, txtTabToolsAdmin, tabIndex == WinToolsTab_Admin);
+            SetSubTabStyle(tabToolsSecurity, txtTabToolsSecurity, tabIndex == WinToolsTab_Security);
+            SetSubTabStyle(tabToolsCompat, txtTabToolsCompat, tabIndex == WinToolsTab_Compat);
+            SetSubTabStyle(tabToolsDebloater, txtTabToolsDebloater, tabIndex == WinToolsTab_OptiBoost);
         }
 
         private void SetSubTabStyle(Border border, TextBlock label, bool isActive)
@@ -1852,23 +1994,20 @@ namespace OptiAssist
             }
         }
 
-        private void ShowProblemDriversDialog(HardwareRecommendation infoRec = null)
+        private void ShowProblemDriversDialog()
         {
-            bool isGenericInfo = (infoRec != null);
             var probDevs = _hardware != null && _hardware.ProblemDevices != null
                 ? _hardware.ProblemDevices
                 : new System.Collections.Generic.List<ProblemDeviceEntry>();
 
             Window win = new Window
             {
-                Title = isGenericInfo
-                    ? "OptiAssist - " + infoRec.Title
-                    : LocalizationHelper.Get("Drivers_Dialog_Title", "OptiAssist - Hardware Drivers Status"),
-                Width = isGenericInfo ? 540 : 636,
-                Height = isGenericInfo ? 340 : 480,
+                Title = LocalizationHelper.Get("Drivers_Dialog_Title", "OptiAssist - Hardware Drivers Status"),
+                Width = 636,
+                Height = 480,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Owner = this,
-                ResizeMode = isGenericInfo ? ResizeMode.NoResize : ResizeMode.CanResize,
+                ResizeMode = ResizeMode.CanResize,
                 WindowStyle = WindowStyle.None
             };
 
@@ -1886,17 +2025,7 @@ namespace OptiAssist
             };
             header.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
 
-            if (isGenericInfo)
-            {
-                header.Text = (infoRec.Icon ?? "💡") + "  " + infoRec.Title;
-                if (infoRec.Level == RecommendationLevel.Critical)
-                    header.SetResourceReference(TextBlock.ForegroundProperty, "BrushDanger");
-                else if (infoRec.Level == RecommendationLevel.Warning)
-                    header.SetResourceReference(TextBlock.ForegroundProperty, "BrushWarning");
-                else
-                    header.SetResourceReference(TextBlock.ForegroundProperty, "BrushAccent");
-            }
-            else if (probDevs.Count == 0)
+            if (probDevs.Count == 0)
             {
                 header.Text = "✔️ " + LocalizationHelper.Get("Drivers_Dialog_Ok", "All hardware devices and drivers are currently operating properly with no errors detected.");
                 header.SetResourceReference(TextBlock.ForegroundProperty, "BrushSuccess");
@@ -1918,28 +2047,7 @@ namespace OptiAssist
             };
             StackPanel list = new StackPanel();
 
-            if (isGenericInfo)
-            {
-                Border infoCard = new Border
-                {
-                    Padding = new Thickness(16),
-                    CornerRadius = new CornerRadius(8),
-                    BorderThickness = new Thickness(1)
-                };
-                infoCard.SetResourceReference(Border.BackgroundProperty, "BrushBgCard");
-                infoCard.SetResourceReference(Border.BorderBrushProperty, "BrushBorderCard");
-                TextBlock infoDesc = new TextBlock
-                {
-                    Text = infoRec.Description ?? "",
-                    FontSize = 12,
-                    LineHeight = 18,
-                    TextWrapping = TextWrapping.Wrap
-                };
-                infoDesc.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
-                infoCard.Child = infoDesc;
-                list.Children.Add(infoCard);
-            }
-            else if (probDevs.Count == 0)
+            if (probDevs.Count == 0)
             {
                 Border okBox = new Border
                 {
@@ -1994,15 +2102,19 @@ namespace OptiAssist
                     statusTb.SetResourceReference(TextBlock.ForegroundProperty, "BrushDanger");
                     cardSp.Children.Add(statusTb);
 
-                    if (!string.IsNullOrEmpty(dev.HardwareId))
+                    string catalogQuery = SystemInfoHelper.BuildMicrosoftUpdateCatalogQuery(dev.HardwareId, dev.DeviceId);
+                    string catalogUrl = SystemInfoHelper.BuildMicrosoftUpdateCatalogUrl(dev.HardwareId, dev.DeviceId);
+
+                    if (!string.IsNullOrEmpty(dev.HardwareId) || !string.IsNullOrEmpty(catalogUrl))
                     {
                         Grid hwRow = new Grid { Margin = new Thickness(0, 2, 0, 0) };
                         hwRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                         hwRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                        hwRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
                         TextBlock hwTb = new TextBlock
                         {
-                            Text = "Hardware ID: " + dev.HardwareId,
+                            Text = "Hardware ID: " + (!string.IsNullOrEmpty(dev.HardwareId) ? dev.HardwareId : catalogQuery),
                             FontSize = 10,
                             FontFamily = new FontFamily("Consolas, Segoe UI"),
                             TextTrimming = TextTrimming.CharacterEllipsis,
@@ -2012,23 +2124,62 @@ namespace OptiAssist
                         Grid.SetColumn(hwTb, 0);
                         hwRow.Children.Add(hwTb);
 
-                        Button btnCopyHw = new Button
+                        string capturedHw = !string.IsNullOrEmpty(dev.HardwareId) ? dev.HardwareId : dev.DeviceId;
+                        if (!string.IsNullOrEmpty(capturedHw))
                         {
-                            Content = "📋 Copy ID",
-                            FontSize = 9.5,
-                            Height = 20,
-                            Padding = new Thickness(6, 0, 6, 0),
-                            Margin = new Thickness(6, 0, 0, 0),
-                            Cursor = Cursors.Hand
-                        };
-                        btnCopyHw.SetResourceReference(Button.StyleProperty, "BtnDefault");
-                        string capturedHw = dev.HardwareId;
-                        btnCopyHw.Click += (s, e) =>
+                            Button btnCopyHw = new Button
+                            {
+                                Content = LocalizationHelper.Get("Drivers_Btn_CopyId", "📋 Copy ID"),
+                                FontSize = 9.5,
+                                Height = 22,
+                                Padding = new Thickness(7, 0, 7, 0),
+                                Margin = new Thickness(6, 0, 0, 0),
+                                Cursor = Cursors.Hand
+                            };
+                            btnCopyHw.SetResourceReference(Button.StyleProperty, "BtnDefault");
+                            btnCopyHw.Click += (s, e) =>
+                            {
+                                try
+                                {
+                                    Clipboard.SetText(capturedHw);
+                                    OptiDialog.Show(win, LocalizationHelper.Get("Drivers_Msg_CopiedId", "Hardware ID copied to clipboard:") + "\n\n" + capturedHw, "OptiAssist", MessageBoxButton.OK, MessageBoxImage.Information);
+                                }
+                                catch { }
+                            };
+                            Grid.SetColumn(btnCopyHw, 1);
+                            hwRow.Children.Add(btnCopyHw);
+                        }
+
+                        if (!string.IsNullOrEmpty(catalogUrl))
                         {
-                            try { Clipboard.SetText(capturedHw); OptiDialog.Show(win, "Hardware ID copied to clipboard:\n\n" + capturedHw, "OptiAssist", MessageBoxButton.OK, MessageBoxImage.Information); } catch { }
-                        };
-                        Grid.SetColumn(btnCopyHw, 1);
-                        hwRow.Children.Add(btnCopyHw);
+                            string capturedUrl = catalogUrl;
+                            string capturedQuery = catalogQuery;
+                            Button btnSearchCatalog = new Button
+                            {
+                                Content = LocalizationHelper.Get("Drivers_Btn_UpdateCatalog", "🌐 Microsoft Update Catalog"),
+                                ToolTip = string.Format(LocalizationHelper.Get("Drivers_Tooltip_UpdateCatalog", "Search Microsoft Update Catalog for: {0}"), capturedQuery),
+                                FontSize = 9.5,
+                                Height = 22,
+                                Padding = new Thickness(8, 0, 8, 0),
+                                Margin = new Thickness(6, 0, 0, 0),
+                                Cursor = Cursors.Hand
+                            };
+                            btnSearchCatalog.SetResourceReference(Button.StyleProperty, "BtnDefault");
+                            btnSearchCatalog.Click += (s, e) =>
+                            {
+                                try
+                                {
+                                    Log("[DRIVERS] Opening Microsoft Update Catalog search for '" + capturedQuery + "': " + capturedUrl);
+                                    Process.Start(new ProcessStartInfo(capturedUrl) { UseShellExecute = true });
+                                }
+                                catch (Exception ex)
+                                {
+                                    OptiDialog.Show(win, ex.Message, "OptiAssist", MessageBoxButton.OK, MessageBoxImage.Warning);
+                                }
+                            };
+                            Grid.SetColumn(btnSearchCatalog, 2);
+                            hwRow.Children.Add(btnSearchCatalog);
+                        }
 
                         cardSp.Children.Add(hwRow);
                     }
@@ -2061,24 +2212,21 @@ namespace OptiAssist
             footer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            if (!isGenericInfo)
+            Button btnDevMgmt = new Button
             {
-                Button btnDevMgmt = new Button
-                {
-                    Content = LocalizationHelper.Get("Drivers_Btn_OpenDevMgmt", "🖥️ Open Device Manager"),
-                    Height = 28,
-                    Padding = new Thickness(12, 0, 12, 0),
-                    FontSize = 11,
-                    Cursor = Cursors.Hand
-                };
-                btnDevMgmt.SetResourceReference(Button.StyleProperty, "BtnDefault");
-                btnDevMgmt.Click += (s, e) =>
-                {
-                    try { Process.Start("devmgmt.msc"); } catch { }
-                };
-                Grid.SetColumn(btnDevMgmt, 0);
-                footer.Children.Add(btnDevMgmt);
-            }
+                Content = LocalizationHelper.Get("Drivers_Btn_OpenDevMgmt", "🖥️ Open Device Manager"),
+                Height = 28,
+                Padding = new Thickness(12, 0, 12, 0),
+                FontSize = 11,
+                Cursor = Cursors.Hand
+            };
+            btnDevMgmt.SetResourceReference(Button.StyleProperty, "BtnDefault");
+            btnDevMgmt.Click += (s, e) =>
+            {
+                try { Process.Start("devmgmt.msc"); } catch { }
+            };
+            Grid.SetColumn(btnDevMgmt, 0);
+            footer.Children.Add(btnDevMgmt);
 
             Button btnClose = new Button
             {
@@ -2097,7 +2245,8 @@ namespace OptiAssist
             Grid.SetRow(footer, 2);
             root.Children.Add(footer);
 
-            ModernChromeHelper.ApplyChrome(win, root, win.Title, !isGenericInfo);
+            FluentIcons.UpgradeVisualTree(root);
+            ModernChromeHelper.ApplyChrome(win, root, win.Title, true);
             win.ShowDialog();
         }
 
@@ -4314,9 +4463,10 @@ namespace OptiAssist
             if (txtAboutTitle != null) txtAboutTitle.Text = LocalizationHelper.Get("Nav_About", "ℹ️  About");
             if (txtAboutSub != null) txtAboutSub.Text = LocalizationHelper.Get("About_Subtitle", "Version information, copyright, and open-source license");
             if (btnAboutGithub != null) btnAboutGithub.Content = LocalizationHelper.Get("Btn_AboutGithub", "🌐 GitHub Repository");
-            if (txtTabToolsAdmin != null) txtTabToolsAdmin.Text = "🛠️  " + LocalizationHelper.Get("Tools_Tab_Admin", "Windows Administrative Tools");
+            if (txtTabToolsAdmin != null) txtTabToolsAdmin.Text = "🛠️  " + LocalizationHelper.Get("Tools_Tab_Admin", "Administrative Tools");
+            if (txtTabToolsSecurity != null) txtTabToolsSecurity.Text = "🛡️  " + LocalizationHelper.Get("Tools_Tab_Security", "Security");
+            if (txtTabToolsCompat != null) txtTabToolsCompat.Text = "✅  " + LocalizationHelper.Get("Tools_Tab_Compat", "Compatibility Checker");
             if (txtTabToolsDebloater != null) txtTabToolsDebloater.Text = "✨  OptiBoost";
-            if (txtTabToolsCompat != null) txtTabToolsCompat.Text = "🛡️  " + LocalizationHelper.Get("Tools_Tab_Compat", "Compatibility Checker");
             if (_windowsToolsController != null) _windowsToolsController.OnLanguageChanged();
             if (btnAboutWebsite != null) btnAboutWebsite.Content = LocalizationHelper.Get("Btn_AboutWebsite", "🔗 Official Website");
             if (btnAboutDocumentation != null)
@@ -4326,17 +4476,32 @@ namespace OptiAssist
             }
             if (btnAboutLicense != null)
             {
-                btnAboutLicense.Content = LocalizationHelper.Get("Btn_AboutLicense", "⚖️ License");
-                btnAboutLicense.ToolTip = LocalizationHelper.Get("Tooltip_AboutLicense", "View GNU GPLv3 license notice");
+                btnAboutLicense.Content = LocalizationHelper.Get("Btn_AboutLicense", "⚖️ License and Third-party information");
+                btnAboutLicense.ToolTip = LocalizationHelper.Get("Tooltip_AboutLicense", "View GNU GPLv3 license and third-party component notices");
+            }
+            if (btnAboutCheckUpdates != null)
+            {
+                btnAboutCheckUpdates.Content = LocalizationHelper.Get("Btn_CheckUpdates", "🔄 Check for Updates");
+                btnAboutCheckUpdates.ToolTip = LocalizationHelper.Get("Tooltip_CheckUpdates", "Check GitHub Releases for a newer version of OptiAssist");
+            }
+            if (borderSidebarVersion != null)
+            {
+                borderSidebarVersion.ToolTip = LocalizationHelper.Get("Tooltip_CheckUpdates", "Check GitHub Releases for a newer version of OptiAssist");
+            }
+            if (txtSidebarVersion != null)
+            {
+                txtSidebarVersion.Text = GitHubUpdateChecker.GetCurrentVersion();
             }
             if (txtAboutAddonsTitle != null) txtAboutAddonsTitle.Text = LocalizationHelper.Get("About_Addons_Title", "🧩 About Installed Modules & Plugins");
             if (txtAboutAddonsSubtitle != null) txtAboutAddonsSubtitle.Text = LocalizationHelper.Get("About_Addons_Subtitle", "Quick summary and AssemblyInfo metadata of all modular add-ons integrated into OptiAssist:");
 
             // 10. Bottom status bar
             if (txtBitLockerLabel != null) txtBitLockerLabel.Text = LocalizationHelper.Get("Status_BitLocker", "🔒 BitLocker: ");
+            if (txtDefenderLabel != null) txtDefenderLabel.Text = LocalizationHelper.Get("Status_Defender", "🛡️ Security: ");
             if (txtTpmLabel != null) txtTpmLabel.Text = LocalizationHelper.Get("Status_Tpm", "🛡️ TPM: ");
             if (txtSecureBootLabel != null) txtSecureBootLabel.Text = LocalizationHelper.Get("Status_SecureBoot", "⚡ Secure Boot: ");
             if (pnlBitLockerStatus != null) pnlBitLockerStatus.ToolTip = LocalizationHelper.Get("Tooltip_BitLockerStatus", "Click to open BitLocker / Device Encryption settings");
+            if (pnlDefenderStatus != null) pnlDefenderStatus.ToolTip = LocalizationHelper.Get("Tooltip_DefenderStatus", "Click to open the Security Dashboard");
             if (pnlTpmStatus != null) pnlTpmStatus.ToolTip = LocalizationHelper.Get("Tooltip_TpmStatus", "Click to open TPM Management console (tpm.msc)");
 
             // 11. Update hardware display or detecting placeholders
@@ -4381,6 +4546,7 @@ namespace OptiAssist
                 if (lblMachineName != null) lblMachineName.Text = detecting;
 
                 if (txtBitLockerStatus != null) txtBitLockerStatus.Text = detecting;
+                if (txtDefenderStatus != null) txtDefenderStatus.Text = detecting;
                 if (txtTpmStatus != null) txtTpmStatus.Text = detecting;
                 if (txtSecureBootStatus != null) txtSecureBootStatus.Text = detecting;
             }
@@ -4450,6 +4616,12 @@ namespace OptiAssist
         {
             Log("[SHORTCUT] Opening BitLocker / Device Encryption settings...");
             ShortcutsHelper.OpenBitLockerSettings();
+        }
+
+        private void PnlDefenderStatus_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            Log("[SHORTCUT] Navigating to Windows Tools -> Security Dashboard...");
+            NavigateToWindowsToolsTab(WinToolsTab_Security);
         }
 
         private void PnlTpmStatus_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -5012,6 +5184,70 @@ namespace OptiAssist
         private void BtnAboutLicense_Click(object sender, RoutedEventArgs e)
         {
             AppDeploymentHelper.ShowLicenseDialog(this);
+        }
+
+        private bool _isCheckingUpdates = false;
+
+        private void BtnAboutCheckUpdates_Click(object sender, RoutedEventArgs e)
+        {
+            CheckForUpdatesAsync();
+        }
+
+        private void SidebarVersionBadge_Click(object sender, MouseButtonEventArgs e)
+        {
+            CheckForUpdatesAsync();
+        }
+
+        private void CheckForUpdatesAsync()
+        {
+            if (_isCheckingUpdates) return;
+            _isCheckingUpdates = true;
+
+            string defaultBtnText = LocalizationHelper.Get("Btn_CheckUpdates", "🔄 Check for Updates");
+            string checkingText = LocalizationHelper.Get("Btn_CheckingUpdates", "⏳ Checking...");
+            string curVer = GitHubUpdateChecker.GetCurrentVersion();
+
+            if (btnAboutCheckUpdates != null)
+            {
+                btnAboutCheckUpdates.IsEnabled = false;
+                btnAboutCheckUpdates.Content = checkingText;
+            }
+            if (txtSidebarVersion != null)
+            {
+                txtSidebarVersion.Text = "⏳ ...";
+            }
+            Mouse.OverrideCursor = Cursors.Wait;
+            Log("[UPDATE] Checking GitHub Releases for newer version (current: v" + curVer + ")...");
+
+            ThreadPool.QueueUserWorkItem(state =>
+            {
+                GitHubUpdateResult res = GitHubUpdateChecker.CheckLatestRelease();
+                Dispatcher.Invoke(new Action(() =>
+                {
+                    _isCheckingUpdates = false;
+                    Mouse.OverrideCursor = null;
+                    if (btnAboutCheckUpdates != null)
+                    {
+                        btnAboutCheckUpdates.IsEnabled = true;
+                        btnAboutCheckUpdates.Content = defaultBtnText;
+                    }
+                    if (txtSidebarVersion != null)
+                    {
+                        txtSidebarVersion.Text = curVer;
+                    }
+
+                    if (res.Success)
+                    {
+                        Log(string.Format("[UPDATE] Latest GitHub release: v{0} (Update available: {1})", res.LatestVersion, res.IsUpdateAvailable));
+                    }
+                    else
+                    {
+                        Log("[UPDATE:WARN] Check failed: " + res.ErrorMessage);
+                    }
+
+                    GitHubUpdateChecker.ShowUpdateResultDialog(this, res, Log);
+                }));
+            });
         }
         #endregion
         #endregion

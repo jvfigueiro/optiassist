@@ -346,6 +346,21 @@ namespace OptiAssist.Addons.Toolbox
 
             presets.Add(new ToolboxCommandItem()
             {
+                id = "preset-fix-abnt2-keyboard",
+                title = "Corrigir Tecla Barra e Interrogação em Teclado ABNT2 (/ ?)",
+                description = "Aplica o mapeamento Scancode Map no Registro para corrigir a tecla '/ ?' ao lado do Shift direito em notebooks com chassi importado ou teclados substitutos (requer reinicialização)",
+                command = "reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\\Keyboard Layout\" /v \"Scancode Map\" /t REG_BINARY /d 0000000000000000020000007300350000000000 /f",
+                category = "Integridade e Reparos",
+                shell = ToolboxShellType.Cmd,
+                wait_for_exit = true,
+                capture_output = true,
+                requires_admin = true,
+                open_external_logs = true,
+                timeout_seconds = 30
+            });
+
+            presets.Add(new ToolboxCommandItem()
+            {
                 id = "preset-sync-internet-time",
                 title = "Sincronizar Data e Hora via Internet (NTP)",
                 description = "Inicia o serviço Horário do Windows (w32time) e força a sincronização imediata do relógio com servidores NTP na internet",

@@ -91,6 +91,19 @@
         "timeout_seconds":  30
     },
     {
+        "id":  "preset-fix-abnt2-keyboard",
+        "title":  "Fix ABNT2 Keyboard Slash \u0026 Question Mark Key (/ ?)",
+        "description":  "Applies the ABNT2 Scancode Map registry fix so the '/ ?' key next to Right Shift works on foreign laptop chassis or replacement keyboards (requires reboot)",
+        "command":  "reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\\Keyboard Layout\" /v \"Scancode Map\" /t REG_BINARY /d 0000000000000000020000007300350000000000 /f",
+        "category":  "Integrity \u0026 Repair",
+        "shell":  "cmd",
+        "wait_for_exit":  true,
+        "capture_output":  true,
+        "requires_admin":  true,
+        "open_external_logs":  true,
+        "timeout_seconds":  30
+    },
+    {
         "id":  "preset-sync-internet-time",
         "title":  "Synchronize Date \u0026 Time via Internet (NTP)",
         "description":  "Enables and starts Windows Time service (w32time) and forces an immediate clock resynchronization with Internet NTP servers",

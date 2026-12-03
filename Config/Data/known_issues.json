@@ -81,7 +81,7 @@
       "remediation": {
         "actionType": "info",
         "actionLabel": "Driver Advice",
-        "actionTag": "inspect_drivers",
+        "actionTag": "quirk_info",
         "notes": "Use Broadcom driver version 6.30.223.256 from Microsoft Update Catalog for stable operation."
       }
     },
@@ -100,7 +100,7 @@
       "remediation": {
         "actionType": "info",
         "actionLabel": "Audio Fix Guide",
-        "actionTag": "inspect_drivers",
+        "actionTag": "quirk_info",
         "notes": "In Device Manager, update driver manually to 'High Definition Audio Device' (generic Microsoft driver)."
       }
     },
@@ -125,27 +125,6 @@
         "valueName": "EnableUlps",
         "kind": "DWord",
         "value": "0"
-      }
-    },
-    {
-      "id": "ki-abnt2-scancode-map",
-      "severity": "Info",
-      "titleKey": "Issue_Abnt2Keyboard_Title",
-      "titleFallback": "ABNT2 Keyboard Slash & Question Mark Key Mapping",
-      "descKey": "Issue_Abnt2Keyboard_Desc",
-      "descFallback": "On Brazilian ABNT2 keyboards installed on foreign laptop chassis or generic replacements, the '/ ?' key next to Right Shift may fail to produce characters.",
-      "match": {
-        "systemLocale": "pt-BR",
-        "formFactors": ["laptop", "ultraportable"]
-      },
-      "remediation": {
-        "actionType": "registry",
-        "actionLabel": "Apply ABNT2 Scancode Map",
-        "actionTag": "fix_abnt2_key",
-        "targetPath": "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Keyboard Layout",
-        "valueName": "Scancode Map",
-        "kind": "Binary",
-        "value": "0000000000000000020000007300350000000000"
       }
     },
     {
@@ -183,8 +162,8 @@
       },
       "remediation": {
         "actionType": "info",
-        "actionLabel": "Open Device Manager",
-        "actionTag": "inspect_drivers",
+        "actionLabel": "Advisory",
+        "actionTag": "quirk_info",
         "notes": "Install Lenovo Energy Management or Vantage ACPI Driver to restore hardware control."
       }
     },
@@ -203,7 +182,7 @@
       "remediation": {
         "actionType": "info",
         "actionLabel": "Driver Advisory",
-        "actionTag": "inspect_drivers",
+        "actionTag": "quirk_info",
         "notes": "Install Intel TXE Driver version 1.1.0.1064 to fix system shutdown hang."
       }
     },
@@ -222,7 +201,7 @@
       "remediation": {
         "actionType": "info",
         "actionLabel": "Fix Bluetooth Power",
-        "actionTag": "inspect_drivers",
+        "actionTag": "quirk_info",
         "notes": "In Device Manager > Bluetooth > Intel Wireless Bluetooth > Power Management, uncheck 'Allow computer to turn off this device'."
       }
     },

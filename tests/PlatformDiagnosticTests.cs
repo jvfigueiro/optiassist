@@ -36,6 +36,7 @@ namespace OptiAssist.Tests
             TestProfileRecommenderAll7Profiles();
             TestWin11CompatAdvisorLayersAndHardGates();
             TestKnownIssuesEngineTriggers();
+            TestUpdateCatalogAndSecurityInspector();
         }
 
         private void Assert(bool condition, string testName, string details = "")
@@ -443,13 +444,13 @@ namespace OptiAssist.Tests
             List<DiagnosticRecommendationItem> i6 = engine.EvaluateIssues(p6);
             Assert(HasIssue(i6, "ki-amd-switchable-dgpu-freeze"), "6. ki-amd-switchable-dgpu-freeze triggered for mobile AMD 1002:6900");
 
-            // Scenario 7: ABNT2 Keyboard Scancode Map
+            // Scenario 7: ABNT2 Keyboard Scancode Map is no longer a diagnostic recommendation (moved to Toolbox)
             PlatformInfo p7 = new PlatformInfo();
             p7.FormFactor = ChassisFormFactor.Laptop;
             p7.HasBattery = true;
             System.Threading.Thread.CurrentThread.CurrentCulture = new CultureInfo("pt-BR");
             List<DiagnosticRecommendationItem> i7 = engine.EvaluateIssues(p7);
-            Assert(HasIssue(i7, "ki-abnt2-scancode-map"), "7. ki-abnt2-scancode-map triggered for laptop under pt-BR");
+            Assert(!HasIssue(i7, "ki-abnt2-scancode-map"), "7. ki-abnt2-scancode-map NOT triggered for laptop under pt-BR");
 
             // Scenario 8: Radeon HD 5000/6000 ULPS
             PlatformInfo p8 = new PlatformInfo();
@@ -510,6 +511,59 @@ namespace OptiAssist.Tests
                 }
             }
             return false;
+        }
+
+        #endregion
+
+        #region 6. MICROSOFT UPDATE CATALOG & SECURITY INSPECTOR TESTS
+
+        private void TestUpdateCatalogAndSecurityInspector()
+        {
+            Console.WriteLine("[6/6] Testing Microsoft Update Catalog Query & Windows Security Inspector...");
+
+            string qWifi = SystemInfoHelper.BuildMicrosoftUpdateCatalogQuery(@"PCI\VEN_8086&DEV_2725&SUBSYS_00248086&REV_1A", "");
+            Assert(qWifi == @"PCI\VEN_8086&DEV_2725", "PCI Wi-Fi HardwareID strips SUBSYS and REV -> " + qWifi);
+
+            string urlWifi = SystemInfoHelper.BuildMicrosoftUpdateCatalogUrl(@"PCI\VEN_8086&DEV_2725&SUBSYS_00248086&REV_1A", "");
+            Assert(urlWifi == "https://www.catalog.update.microsoft.com/Search.aspx?q=PCI%5CVEN_8086%26DEV_2725", "Update Catalog URL properly URI-encodes PCI\\VEN_8086&DEV_2725");
+
+            string qUsb = SystemInfoHelper.BuildMicrosoftUpdateCatalogQuery(@"USB\VID_046D&PID_C52B&REV_2411&MI_00", "");
+            Assert(qUsb == @"USB\VID_046D&PID_C52B", "USB HardwareID strips REV and MI -> " + qUsb);
+
+            string qFallback = SystemInfoHelper.BuildMicrosoftUpdateCatalogQuery("", @"PCI\VEN_10DE&DEV_2684&SUBSYS_889D1043&REV_A1\4&123456&0&00E0");
+            Assert(qFallback == @"PCI\VEN_10DE&DEV_2684", "DeviceID fallback strips instance path, SUBSYS, and REV -> " + qFallback);
+
+            SecurityFeatureLevel badgeLevel;
+            string badge = WindowsSecurityInspector.QuickDetectDefenderBadgeStatus(out badgeLevel);
+            Assert(!string.IsNullOrEmpty(badge), "QuickDetectDefenderBadgeStatus returns status: " + badge);
+
+            WindowsSecuritySnapshot secSnap = WindowsSecurityInspector.Inspect(null);
+            Assert(secSnap != null && secSnap.Features != null && secSnap.Features.Count == 11, "WindowsSecurityInspector.Inspect populates all 11 security features");
+            Assert(!string.IsNullOrEmpty(secSnap.OverallHeadline), "WindowsSecurityInspector.Inspect sets headline: " + secSnap.OverallHeadline);
+
+            StartupArguments cli = StartupArguments.Parse(new string[] { "--portable", "--lang", "pt-BR", "--dark", "--tab=security" });
+            Assert(cli.Portable && cli.LanguageOverride == "pt-BR" && cli.ThemeOverride == "Dark" && cli.InitialTab == "security",
+                "StartupArguments.Parse parses --portable, --lang, --dark, and --tab=security");
+
+            string quoted = StartupArguments.QuoteArgsForElevation(new string[] { "--portable", "--lang", "pt-BR", "--custom", "hello world" });
+            Assert(quoted == "--portable --lang pt-BR --custom \"hello world\"", "StartupArguments.QuoteArgsForElevation quotes spaces safely");
+
+            string thirdPartyText = AppDeploymentHelper.GetThirdPartyNoticesText();
+            Assert(!string.IsNullOrEmpty(thirdPartyText) && thirdPartyText.IndexOf("LibreHardwareMonitor", StringComparison.OrdinalIgnoreCase) >= 0,
+                "AppDeploymentHelper.GetThirdPartyNoticesText reads THIRD-PARTY-NOTICES.md");
+
+            Assert(GitHubUpdateChecker.CompareVersions("v1.2.S8", "1.2.S7") > 0, "GitHubUpdateChecker: v1.2.S8 > 1.2.S7");
+            Assert(GitHubUpdateChecker.CompareVersions("v1.3.0", "1.2.S7") > 0, "GitHubUpdateChecker: v1.3.0 > 1.2.S7");
+            Assert(GitHubUpdateChecker.CompareVersions("v1.2.S7", "1.2.S7") == 0, "GitHubUpdateChecker: v1.2.S7 == 1.2.S7");
+            Assert(GitHubUpdateChecker.CompareVersions("v1.1.0.0", "1.2.S7") < 0, "GitHubUpdateChecker: v1.1.0.0 < 1.2.S7");
+
+            GitHubUpdateResult parsedRel = new GitHubUpdateResult();
+            string sampleRelJson = "{\"tag_name\":\"v1.2.S8\",\"name\":\"OptiAssist v1.2.S8\",\"html_url\":\"https://github.com/jvfigueiro/optiassist/releases/tag/v1.2.S8\",\"published_at\":\"2026-12-03T12:00:00Z\",\"body\":\"- Added update checker\",\"assets\":[{\"name\":\"OptiAssist-v1.2.S8.7z\",\"browser_download_url\":\"https://github.com/jvfigueiro/optiassist/releases/download/v1.2.S8/OptiAssist-v1.2.S8.7z\"}]}";
+            GitHubUpdateChecker.ParseReleaseJson(sampleRelJson, parsedRel);
+            Assert(parsedRel.LatestVersion == "1.2.S8" && parsedRel.AssetName == "OptiAssist-v1.2.S8.7z",
+                "GitHubUpdateChecker.ParseReleaseJson extracts tag_name and .7z asset");
+
+            Console.WriteLine();
         }
 
         #endregion

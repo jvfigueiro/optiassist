@@ -23,6 +23,7 @@ namespace OptiAssist
         public string Category { get; set; }
         public RecommendationLevel Level { get; set; }
         public string Icon { get; set; }
+        public string DetailsText { get; set; }
     }
 
     public class ProblemDeviceEntry
@@ -64,6 +65,8 @@ namespace OptiAssist
         public bool SecureBootActive { get; set; }
         public string BitLockerStatus { get; set; }
         public bool BitLockerActive { get; set; }
+        public string DefenderStatus { get; set; }
+        public bool DefenderActive { get; set; }
         public string FirmwareMode { get; set; }
         public bool IsUefi { get; set; }
         public System.Collections.Generic.List<ProblemDeviceEntry> ProblemDevices { get; set; }
@@ -92,6 +95,7 @@ namespace OptiAssist
             TpmStatus = "Detecting TPM...";
             SecureBootStatus = "Detecting Secure Boot...";
             BitLockerStatus = "Detecting BitLocker...";
+            DefenderStatus = "Detecting Defender...";
             FirmwareMode = "Detecting...";
             ProblemDevices = new System.Collections.Generic.List<ProblemDeviceEntry>();
             Recommendations = new System.Collections.Generic.List<HardwareRecommendation>();
@@ -688,6 +692,19 @@ namespace OptiAssist
             // 10. BitLocker & Device Encryption
             DetectBitLockerStatus(summary);
 
+            // 10b. Windows Defender / Antivirus Status
+            try
+            {
+                OptiAssist.Platform.SecurityFeatureLevel defLevel;
+                summary.DefenderStatus = OptiAssist.Platform.WindowsSecurityInspector.QuickDetectDefenderBadgeStatus(out defLevel);
+                summary.DefenderActive = (defLevel == OptiAssist.Platform.SecurityFeatureLevel.Protected);
+            }
+            catch
+            {
+                summary.DefenderStatus = "Unknown";
+                summary.DefenderActive = false;
+            }
+
             // 11. Problem / Missing Drivers Detection (Win32_PnPEntity with ConfigManagerErrorCode != 0)
             DetectProblemDevices(summary);
 
@@ -1087,6 +1104,55 @@ namespace OptiAssist
             }
         }
 
+        /// <summary>
+        /// Normalizes a PnP HardwareID / DeviceID for Microsoft Update Catalog search by stripping
+        /// instance paths, &amp;REV_xx, &amp;SUBSYS_xxxxxxxx, &amp;CC_xxxx, and &amp;MI_xx suffixes that cause 0-hit searches.
+        /// </summary>
+        public static string BuildMicrosoftUpdateCatalogQuery(string hardwareId, string deviceId)
+        {
+            string raw = !string.IsNullOrWhiteSpace(hardwareId)
+                ? hardwareId.Trim()
+                : (!string.IsNullOrWhiteSpace(deviceId) ? deviceId.Trim() : "");
+            if (string.IsNullOrEmpty(raw)) return "";
+
+            string[] slashParts = raw.Split(new char[] { '\\' }, StringSplitOptions.RemoveEmptyEntries);
+            if (slashParts.Length == 0) return "";
+            if (slashParts.Length == 1) return slashParts[0];
+
+            string bus = slashParts[0].Trim();
+            string attrSegment = slashParts[1].Trim();
+            string[] tokens = attrSegment.Split(new char[] { '&' }, StringSplitOptions.RemoveEmptyEntries);
+            System.Collections.Generic.List<string> kept = new System.Collections.Generic.List<string>();
+
+            for (int i = 0; i < tokens.Length; i++)
+            {
+                string tk = tokens[i].Trim();
+                if (string.IsNullOrEmpty(tk)) continue;
+                if (tk.StartsWith("REV_", StringComparison.OrdinalIgnoreCase) ||
+                    tk.StartsWith("SUBSYS_", StringComparison.OrdinalIgnoreCase) ||
+                    tk.StartsWith("CC_", StringComparison.OrdinalIgnoreCase) ||
+                    tk.StartsWith("MI_", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+                kept.Add(tk);
+            }
+
+            if (kept.Count == 0)
+            {
+                return bus + "\\" + attrSegment;
+            }
+
+            return bus + "\\" + string.Join("&", kept.ToArray());
+        }
+
+        public static string BuildMicrosoftUpdateCatalogUrl(string hardwareId, string deviceId)
+        {
+            string query = BuildMicrosoftUpdateCatalogQuery(hardwareId, deviceId);
+            if (string.IsNullOrEmpty(query)) return "";
+            return "https://www.catalog.update.microsoft.com/Search.aspx?q=" + Uri.EscapeDataString(query);
+        }
+
         private static void GenerateHardwareRecommendations(HardwareSummary summary)
         {
             if (summary == null) return;
@@ -1134,7 +1200,7 @@ namespace OptiAssist
                     Category = "Memory",
                     Level = RecommendationLevel.Info,
                     Icon = "⚡",
-                    ActionButtonText = LocalizationHelper.Get("Rec_Btn_LearnMore", "Learn More"),
+                    ActionButtonText = "",
                     ActionTag = "dual_channel_info"
                 });
             }
@@ -1172,13 +1238,13 @@ namespace OptiAssist
                 if (string.Equals(summary.PrimaryDiskMediaType, "HDD", StringComparison.OrdinalIgnoreCase))
                 {
                     list.Add(new HardwareRecommendation
-                    {
+                {
                         Title = LocalizationHelper.Get("Rec_Hdd_Title", "Upgrade Mechanical Hard Drive to SSD"),
                         Description = LocalizationHelper.Get("Rec_Hdd_Desc", "Windows is operating on a mechanical hard drive (HDD). Replacing it with a solid-state drive (SSD SATA or NVMe) will provide up to 5x-10x faster boot times and eliminate system latency."),
                         Category = "Storage",
                         Level = RecommendationLevel.Critical,
                         Icon = "🚀",
-                        ActionButtonText = LocalizationHelper.Get("Rec_Btn_LearnMore", "Learn More"),
+                        ActionButtonText = "",
                         ActionTag = "ssd_upgrade_info"
                     });
                 }
@@ -1196,21 +1262,6 @@ namespace OptiAssist
                     Icon = "🔌",
                     ActionButtonText = LocalizationHelper.Get("Rec_Btn_InspectDrivers", "Inspect Drivers"),
                     ActionTag = "inspect_drivers"
-                });
-            }
-
-            // 4. Windows 11 Readiness & Security
-            if (isWin11 && !summary.SecureBootActive)
-            {
-                list.Add(new HardwareRecommendation
-                {
-                    Title = LocalizationHelper.Get("Rec_SecureBoot_Title", "Enable Secure Boot in UEFI"),
-                    Description = LocalizationHelper.Get("Rec_SecureBoot_Desc", "Secure Boot is currently disabled. Enabling it in your UEFI BIOS firmware protects against bootkits and fulfills official Windows 11 platform security standards."),
-                    Category = "Security",
-                    Level = RecommendationLevel.Warning,
-                    Icon = "🛡️",
-                    ActionButtonText = LocalizationHelper.Get("Task_RebootBios", "⚡ Reboot to UEFI"),
-                    ActionTag = "reboot_uefi"
                 });
             }
         }

@@ -708,6 +708,10 @@ OptiAssist provides system optimization, maintenance automation, and administrat
         {
             try
             {
+                if (App.CurrentStartupArgs != null && App.CurrentStartupArgs.Portable)
+                {
+                    return true;
+                }
                 return !IsRunningFromInstalledLocation();
             }
             catch
@@ -824,16 +828,34 @@ OptiAssist provides system optimization, maintenance automation, and administrat
             }
         }
 
+        public static string GetThirdPartyNoticesText()
+        {
+            try
+            {
+                string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                string path = Path.Combine(baseDir, "THIRD-PARTY-NOTICES.md");
+                if (File.Exists(path))
+                {
+                    return File.ReadAllText(path, Encoding.UTF8);
+                }
+            }
+            catch { }
+
+            return LocalizationHelper.Get(
+                "About_ThirdParty_Fallback",
+                "Third-party component attributions and licenses are documented in THIRD-PARTY-NOTICES.md and the THIRD-PARTY directory.");
+        }
+
         public static void ShowLicenseDialog(Window owner)
         {
             Window win = new Window
             {
-                Title = LocalizationHelper.Get("LicenseWin_Title", "OptiAssist - Application License (GNU GPLv3)"),
-                Width = 560,
-                Height = 400,
+                Title = LocalizationHelper.Get("LicenseWin_Title", "OptiAssist - License and Third-Party Information"),
+                Width = 650,
+                Height = 470,
                 WindowStartupLocation = owner != null ? WindowStartupLocation.CenterOwner : WindowStartupLocation.CenterScreen,
                 Owner = owner,
-                ResizeMode = ResizeMode.NoResize,
+                ResizeMode = ResizeMode.CanResize,
                 WindowStyle = WindowStyle.None
             };
 
@@ -847,10 +869,38 @@ OptiAssist provides system optimization, maintenance automation, and administrat
             {
                 Text = LocalizationHelper.Get("About_License_Tag", "⚖️ License: GNU General Public License v3.0 (GNU GPLv3)"),
                 FontSize = 14,
-                FontWeight = FontWeights.Bold
+                FontWeight = FontWeights.Bold,
+                Margin = new Thickness(0, 0, 0, 8)
             };
             tbTitle.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
             headerStack.Children.Add(tbTitle);
+
+            StackPanel tabButtons = new StackPanel { Orientation = Orientation.Horizontal };
+            Button btnTabGpl = new Button
+            {
+                Content = LocalizationHelper.Get("About_License_TabGpl", "⚖️ GNU GPLv3 License"),
+                Height = 28,
+                Padding = new Thickness(12, 0, 12, 0),
+                FontSize = 11,
+                Margin = new Thickness(0, 0, 6, 0),
+                Cursor = Cursors.Hand
+            };
+            btnTabGpl.SetResourceReference(Button.StyleProperty, "BtnAccent");
+
+            Button btnTabThirdParty = new Button
+            {
+                Content = LocalizationHelper.Get("About_License_TabThirdParty", "📦 Third-Party Information"),
+                Height = 28,
+                Padding = new Thickness(12, 0, 12, 0),
+                FontSize = 11,
+                Cursor = Cursors.Hand
+            };
+            btnTabThirdParty.SetResourceReference(Button.StyleProperty, "BtnDefault");
+
+            tabButtons.Children.Add(btnTabGpl);
+            tabButtons.Children.Add(btnTabThirdParty);
+            headerStack.Children.Add(tabButtons);
+
             Grid.SetRow(headerStack, 0);
             root.Children.Add(headerStack);
 
@@ -878,6 +928,24 @@ OptiAssist provides system optimization, maintenance automation, and administrat
             Grid.SetRow(boxBorder, 1);
             root.Children.Add(boxBorder);
 
+            btnTabGpl.Click += (s, e) =>
+            {
+                btnTabGpl.SetResourceReference(Button.StyleProperty, "BtnAccent");
+                btnTabThirdParty.SetResourceReference(Button.StyleProperty, "BtnDefault");
+                tbTitle.Text = LocalizationHelper.Get("About_License_Tag", "⚖️ License: GNU General Public License v3.0 (GNU GPLv3)");
+                tbLicense.Text = GetGplNoticeText();
+                sv.ScrollToTop();
+            };
+
+            btnTabThirdParty.Click += (s, e) =>
+            {
+                btnTabThirdParty.SetResourceReference(Button.StyleProperty, "BtnAccent");
+                btnTabGpl.SetResourceReference(Button.StyleProperty, "BtnDefault");
+                tbTitle.Text = LocalizationHelper.Get("About_ThirdParty_Tag", "📦 Third-Party Notices & Component Licenses");
+                tbLicense.Text = GetThirdPartyNoticesText();
+                sv.ScrollToTop();
+            };
+
             StackPanel bottomBar = new StackPanel
             {
                 Orientation = Orientation.Horizontal,
@@ -896,7 +964,8 @@ OptiAssist provides system optimization, maintenance automation, and administrat
             Grid.SetRow(bottomBar, 2);
             root.Children.Add(bottomBar);
 
-            ModernChromeHelper.ApplyChrome(win, root, win.Title, false);
+            FluentIcons.UpgradeVisualTree(root);
+            ModernChromeHelper.ApplyChrome(win, root, win.Title, true);
             win.ShowDialog();
         }
 

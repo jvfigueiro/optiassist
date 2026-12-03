@@ -34,6 +34,7 @@ namespace OptiAssist.Debloater
         private string _lastDebloatSessionId = "";
         private ContentControl _debloaterHost;
         private ContentControl _compatHost;
+        private ContentControl _securityHost;
 
         public WindowsToolsTabsController(IOptiAssistHost host, Action<string> log, Action onQuickFixApplied)
         {
@@ -53,18 +54,27 @@ namespace OptiAssist.Debloater
             else if (_host != null) _host.Log(msg);
         }
 
-        public void AttachHosts(ContentControl debloaterHost, ContentControl compatHost)
+        public void AttachHosts(ContentControl debloaterHost, ContentControl compatHost, ContentControl securityHost = null)
         {
             _debloaterHost = debloaterHost;
             _compatHost = compatHost;
+            _securityHost = securityHost;
             RebuildDebloaterView();
             RebuildCompatibilityView(false);
+            if (_securityHost != null)
+            {
+                RebuildSecurityView();
+            }
         }
 
         public void RefreshLanguage()
         {
             RebuildDebloaterView();
             RebuildCompatibilityView(false);
+            if (_securityHost != null)
+            {
+                RebuildSecurityView();
+            }
         }
 
         #region TAB 2: WINDOWS DEBLOATER 2.0
@@ -80,6 +90,10 @@ namespace OptiAssist.Debloater
                 if (_compatHost != null && _compatHost.Content != null)
                 {
                     RebuildCompatibilityView(false);
+                }
+                if (_securityHost != null && _securityHost.Content != null)
+                {
+                    RebuildSecurityView();
                 }
             }
             catch { }
@@ -993,6 +1007,8 @@ namespace OptiAssist.Debloater
                     }
                     HostLog("[DEBLOATER] ✔️ Declarative execution & snapshot completed.");
                     RebuildDebloaterView();
+                    if (_securityHost != null) RebuildSecurityView();
+                    if (_onQuickFixApplied != null) _onQuickFixApplied();
                 }));
             });
         }
@@ -1474,6 +1490,298 @@ namespace OptiAssist.Debloater
 
             rowBorder.Child = g;
             return rowBorder;
+        }
+
+        #endregion
+
+        #region TAB 4: WINDOWS SECURITY DASHBOARD
+
+        public void RebuildSecurityView()
+        {
+            if (_securityHost == null) return;
+            HardwareSummary hw = (_host != null) ? _host.Hardware : null;
+            WindowsSecuritySnapshot snap = WindowsSecurityInspector.Inspect(hw);
+            UIElement view = BuildSecurityDashboardContent(snap);
+            FluentIcons.UpgradeVisualTree(view);
+            _securityHost.Content = view;
+        }
+
+        private UIElement BuildSecurityDashboardContent(WindowsSecuritySnapshot snap)
+        {
+            StackPanel root = new StackPanel() { Margin = new Thickness(0, 0, 0, 12) };
+            if (snap == null) return root;
+
+            int countProtected = 0;
+            int countWarning = 0;
+            int countDisabled = 0;
+            for (int i = 0; i < snap.Features.Count; i++)
+            {
+                SecurityFeatureItem f = snap.Features[i];
+                if (f == null) continue;
+                if (f.Level == SecurityFeatureLevel.Protected) countProtected++;
+                else if (f.Level == SecurityFeatureLevel.Warning) countWarning++;
+                else if (f.Level == SecurityFeatureLevel.Disabled) countDisabled++;
+            }
+
+            // 1. Hero Summary Card (Windows Defender & Overall Protection Posture)
+            Border heroCard = new Border()
+            {
+                CornerRadius = new CornerRadius(8),
+                BorderThickness = new Thickness(1.2),
+                Padding = new Thickness(16),
+                Margin = new Thickness(0, 0, 0, 10)
+            };
+            heroCard.SetResourceReference(Border.BackgroundProperty, "BrushBgCard");
+
+            string heroBrushKey = "BrushSuccess";
+            string heroIcon = "🛡️";
+            if (snap.OverallLevel == SecurityFeatureLevel.Disabled)
+            {
+                heroBrushKey = "BrushDanger";
+                heroIcon = "🛑";
+            }
+            else if (snap.OverallLevel == SecurityFeatureLevel.Warning)
+            {
+                heroBrushKey = "BrushWarning";
+                heroIcon = "⚠️";
+            }
+            heroCard.SetResourceReference(Border.BorderBrushProperty, heroBrushKey);
+
+            Grid heroGrid = new Grid();
+            heroGrid.ColumnDefinitions.Add(new ColumnDefinition() { Width = new GridLength(1, GridUnitType.Star) });
+            heroGrid.ColumnDefinitions.Add(new ColumnDefinition() { Width = GridLength.Auto });
+
+            StackPanel heroInfo = new StackPanel();
+            TextBlock lblHeroTitle = new TextBlock()
+            {
+                Text = heroIcon + "  " + snap.OverallHeadline,
+                FontSize = 14,
+                FontWeight = FontWeights.Bold,
+                TextWrapping = TextWrapping.Wrap
+            };
+            lblHeroTitle.SetResourceReference(TextBlock.ForegroundProperty, heroBrushKey);
+            heroInfo.Children.Add(lblHeroTitle);
+
+            TextBlock lblHeroSub = new TextBlock()
+            {
+                Text = snap.OverallSubtitle,
+                FontSize = 11.5,
+                Margin = new Thickness(0, 4, 0, 0),
+                TextWrapping = TextWrapping.Wrap
+            };
+            lblHeroSub.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
+            heroInfo.Children.Add(lblHeroSub);
+
+            WrapPanel pillsPanel = new WrapPanel()
+            {
+                Orientation = Orientation.Horizontal,
+                Margin = new Thickness(0, 10, 0, 0)
+            };
+            pillsPanel.Children.Add(CreateSummaryCountPill(
+                string.Format(T("Sec_Count_ActiveFmt", "✔ {0} Active"), countProtected),
+                Color.FromRgb(16, 185, 129)));
+            if (countWarning > 0)
+            {
+                pillsPanel.Children.Add(CreateSummaryCountPill(
+                    string.Format(T("Sec_Count_WarningFmt", "⚠ {0} Attention"), countWarning),
+                    Color.FromRgb(245, 158, 11)));
+            }
+            if (countDisabled > 0)
+            {
+                pillsPanel.Children.Add(CreateSummaryCountPill(
+                    string.Format(T("Sec_Count_DisabledFmt", "✕ {0} Inactive"), countDisabled),
+                    Color.FromRgb(239, 68, 68)));
+            }
+            heroInfo.Children.Add(pillsPanel);
+
+            Grid.SetColumn(heroInfo, 0);
+            heroGrid.Children.Add(heroInfo);
+
+            StackPanel heroActions = new StackPanel()
+            {
+                Orientation = Orientation.Horizontal,
+                VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(12, 0, 0, 0)
+            };
+
+            Button btnOpenWinSec = new Button()
+            {
+                Content = "🛡️ " + T("Sec_Btn_OpenWindowsSecurity", "Open Windows Security"),
+                Height = 28,
+                Padding = new Thickness(10, 0, 10, 0),
+                FontSize = 11,
+                Margin = new Thickness(0, 0, 6, 0),
+                Cursor = Cursors.Hand
+            };
+            btnOpenWinSec.SetResourceReference(Button.StyleProperty, "BtnAccent");
+            btnOpenWinSec.Click += (s, e) => WindowsSecurityInspector.LaunchSecurityTarget("windowsdefender:", HostLog);
+            heroActions.Children.Add(btnOpenWinSec);
+
+            Button btnRefreshSec = new Button()
+            {
+                Content = "🔄 " + T("Btn_Refresh", "Refresh"),
+                Height = 28,
+                Padding = new Thickness(10, 0, 10, 0),
+                FontSize = 11,
+                Cursor = Cursors.Hand
+            };
+            btnRefreshSec.SetResourceReference(Button.StyleProperty, "BtnDefault");
+            btnRefreshSec.Click += (s, e) =>
+            {
+                RebuildSecurityView();
+                if (_onQuickFixApplied != null) _onQuickFixApplied();
+            };
+            heroActions.Children.Add(btnRefreshSec);
+
+            Grid.SetColumn(heroActions, 1);
+            heroGrid.Children.Add(heroActions);
+
+            heroCard.Child = heroGrid;
+            root.Children.Add(heroCard);
+
+            // 2. Security Controls List Card
+            Border listCard = new Border()
+            {
+                CornerRadius = new CornerRadius(8),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(14)
+            };
+            listCard.SetResourceReference(Border.BackgroundProperty, "BrushBgCard");
+            listCard.SetResourceReference(Border.BorderBrushProperty, "BrushBorderCard");
+
+            StackPanel spList = new StackPanel();
+            TextBlock lblSection = new TextBlock()
+            {
+                Text = "🔒 " + T("Sec_Section_FeaturesTitle", "Windows Security & Platform Protection Controls"),
+                FontSize = 13,
+                FontWeight = FontWeights.Bold,
+                Margin = new Thickness(0, 0, 0, 10)
+            };
+            lblSection.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
+            spList.Children.Add(lblSection);
+
+            for (int i = 0; i < snap.Features.Count; i++)
+            {
+                SecurityFeatureItem item = snap.Features[i];
+                if (item == null) continue;
+                spList.Children.Add(CreateSecurityFeatureRow(item, i == snap.Features.Count - 1));
+            }
+
+            listCard.Child = spList;
+            root.Children.Add(listCard);
+
+            return root;
+        }
+
+        private Border CreateSummaryCountPill(string text, Color fg)
+        {
+            Border pill = new Border()
+            {
+                CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(8, 2, 8, 2),
+                Margin = new Thickness(0, 0, 6, 0),
+                Background = new SolidColorBrush(Color.FromArgb(28, fg.R, fg.G, fg.B)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(90, fg.R, fg.G, fg.B)),
+                BorderThickness = new Thickness(1)
+            };
+            pill.Child = new TextBlock()
+            {
+                Text = text,
+                FontSize = 10.5,
+                FontWeight = FontWeights.Bold,
+                Foreground = new SolidColorBrush(fg)
+            };
+            return pill;
+        }
+
+        private Border CreateSecurityFeatureRow(SecurityFeatureItem item, bool isLast)
+        {
+            Border row = new Border()
+            {
+                CornerRadius = new CornerRadius(6),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(12, 9, 12, 9),
+                Margin = new Thickness(0, 0, 0, isLast ? 0 : 7)
+            };
+            row.SetResourceReference(Border.BackgroundProperty, "BrushBgMain");
+            row.SetResourceReference(Border.BorderBrushProperty, "BrushBorderCard");
+
+            Grid g = new Grid();
+            g.ColumnDefinitions.Add(new ColumnDefinition() { Width = new GridLength(1, GridUnitType.Star) });
+            g.ColumnDefinitions.Add(new ColumnDefinition() { Width = GridLength.Auto });
+            g.ColumnDefinitions.Add(new ColumnDefinition() { Width = GridLength.Auto });
+
+            StackPanel textCol = new StackPanel() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+            TextBlock tbTitle = new TextBlock()
+            {
+                Text = item.Title ?? "",
+                FontSize = 12,
+                FontWeight = FontWeights.SemiBold,
+                TextWrapping = TextWrapping.Wrap
+            };
+            tbTitle.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
+            textCol.Children.Add(tbTitle);
+
+            if (!string.IsNullOrEmpty(item.Description))
+            {
+                TextBlock tbDesc = new TextBlock()
+                {
+                    Text = item.Description,
+                    FontSize = 11,
+                    Margin = new Thickness(0, 2, 0, 0),
+                    TextWrapping = TextWrapping.Wrap
+                };
+                tbDesc.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
+                textCol.Children.Add(tbDesc);
+            }
+
+            Grid.SetColumn(textCol, 0);
+            g.Children.Add(textCol);
+
+            Color fg;
+            if (item.Level == SecurityFeatureLevel.Protected) fg = Color.FromRgb(16, 185, 129);
+            else if (item.Level == SecurityFeatureLevel.Warning) fg = Color.FromRgb(245, 158, 11);
+            else if (item.Level == SecurityFeatureLevel.Disabled) fg = Color.FromRgb(239, 68, 68);
+            else fg = Color.FromRgb(148, 163, 184);
+
+            Border statusBadge = new Border()
+            {
+                CornerRadius = new CornerRadius(4),
+                Padding = new Thickness(8, 3, 8, 3),
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, string.IsNullOrEmpty(item.ActionTarget) ? 0 : 8, 0),
+                Background = new SolidColorBrush(Color.FromArgb(28, fg.R, fg.G, fg.B))
+            };
+            statusBadge.Child = new TextBlock()
+            {
+                Text = item.StatusText ?? "",
+                FontSize = 10.5,
+                FontWeight = FontWeights.Bold,
+                Foreground = new SolidColorBrush(fg)
+            };
+            Grid.SetColumn(statusBadge, 1);
+            g.Children.Add(statusBadge);
+
+            if (!string.IsNullOrEmpty(item.ActionTarget) && !string.IsNullOrEmpty(item.ActionLabel))
+            {
+                string capturedTarget = item.ActionTarget;
+                Button btnAction = new Button()
+                {
+                    Content = item.ActionLabel,
+                    Height = 24,
+                    Padding = new Thickness(9, 0, 9, 0),
+                    FontSize = 10.5,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Cursor = Cursors.Hand
+                };
+                btnAction.SetResourceReference(Button.StyleProperty, "BtnDefault");
+                btnAction.Click += (s, e) => WindowsSecurityInspector.LaunchSecurityTarget(capturedTarget, HostLog);
+                Grid.SetColumn(btnAction, 2);
+                g.Children.Add(btnAction);
+            }
+
+            row.Child = g;
+            return row;
         }
 
         #endregion
