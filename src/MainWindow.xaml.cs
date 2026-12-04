@@ -1129,6 +1129,7 @@ namespace OptiAssist
                                 Icon = (rec.Category == "Profile") ? "✨" : ((rec.Category == "Win11") ? "🪟" : "⚠️"),
                                 Title = rec.Title,
                                 Description = rec.Description,
+                                DetailsText = rec.Notes,
                                 ActionButtonText = string.IsNullOrEmpty(rec.ActionLabel) ? (isPt ? "Ver" : "View") : rec.ActionLabel,
                                 ActionTag = rec.ActionTag,
                                 Category = rec.Category,
@@ -1248,37 +1249,103 @@ namespace OptiAssist
                         Grid.SetColumn(tbIcon, 0);
                         g.Children.Add(tbIcon);
 
+                        StackPanel msgStack = new StackPanel()
+                        {
+                            VerticalAlignment = VerticalAlignment.Center
+                        };
+
                         TextBlock tbMsg = new TextBlock()
                         {
                             Text = rec.Title ?? "",
                             FontSize = 11.5,
+                            FontWeight = FontWeights.SemiBold,
                             VerticalAlignment = VerticalAlignment.Center,
                             TextWrapping = TextWrapping.Wrap,
                             ToolTip = string.IsNullOrEmpty(rec.Description) ? rec.Title : rec.Description
                         };
                         tbMsg.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
-                        Grid.SetColumn(tbMsg, 1);
-                        g.Children.Add(tbMsg);
+                        msgStack.Children.Add(tbMsg);
+
+                        bool isInfoOnlyHero = (rec.ActionTag != "hero_protection" && rec.ActionTag != "hero_reboot") && IsInfoOnlyActionTag(rec.ActionTag);
+                        string combinedDetail = "";
+                        if (!string.IsNullOrWhiteSpace(rec.Description))
+                        {
+                            combinedDetail = rec.Description.Trim();
+                        }
+                        if (!string.IsNullOrWhiteSpace(rec.DetailsText) &&
+                            combinedDetail.IndexOf(rec.DetailsText.Trim(), StringComparison.OrdinalIgnoreCase) < 0)
+                        {
+                            combinedDetail = string.IsNullOrEmpty(combinedDetail)
+                                ? rec.DetailsText.Trim()
+                                : (combinedDetail + "\n\n💡 " + rec.DetailsText.Trim());
+                        }
+
+                        Border heroInlineDetails = null;
+                        if (isInfoOnlyHero && !string.IsNullOrWhiteSpace(combinedDetail))
+                        {
+                            heroInlineDetails = new Border()
+                            {
+                                CornerRadius = new CornerRadius(5),
+                                BorderThickness = new Thickness(1),
+                                Padding = new Thickness(10, 7, 10, 7),
+                                Margin = new Thickness(0, 6, 0, 0),
+                                Visibility = Visibility.Collapsed
+                            };
+                            heroInlineDetails.SetResourceReference(Border.BackgroundProperty, "BrushBgCard");
+                            heroInlineDetails.SetResourceReference(Border.BorderBrushProperty, "BrushBorderCard");
+                            TextBlock tbHeroDetails = new TextBlock()
+                            {
+                                Text = combinedDetail,
+                                FontSize = 11,
+                                LineHeight = 16,
+                                TextWrapping = TextWrapping.Wrap
+                            };
+                            tbHeroDetails.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
+                            heroInlineDetails.Child = tbHeroDetails;
+                            msgStack.Children.Add(heroInlineDetails);
+                        }
+
+                        Grid.SetColumn(msgStack, 1);
+                        g.Children.Add(msgStack);
 
                         HardwareRecommendation capturedRec = rec;
-                        Button btnAct = new Button()
+                        if (!isInfoOnlyHero || heroInlineDetails != null)
                         {
-                            Content = string.IsNullOrEmpty(rec.ActionButtonText) ? (isPt ? "Ver" : "View") : rec.ActionButtonText,
-                            Height = 26,
-                            Padding = new Thickness(14, 0, 14, 0),
-                            FontSize = 11,
-                            Margin = new Thickness(10, 0, 6, 0),
-                            VerticalAlignment = VerticalAlignment.Center
-                        };
-                        btnAct.SetResourceReference(Button.StyleProperty, "BtnAccent");
-                        btnAct.Click += (s, e) =>
-                        {
-                            if (capturedRec.ActionTag == "hero_protection") TileProtection_Click(s, null);
-                            else if (capturedRec.ActionTag == "hero_reboot") TileReboot_Click(s, null);
-                            else ExecuteRecommendationAction(capturedRec.ActionTag, capturedRec);
-                        };
-                        Grid.SetColumn(btnAct, 2);
-                        g.Children.Add(btnAct);
+                            string defaultBtnText = string.IsNullOrEmpty(rec.ActionButtonText) ? (isPt ? "Ver" : "View") : rec.ActionButtonText;
+                            Button btnAct = new Button()
+                            {
+                                Content = defaultBtnText,
+                                Height = 26,
+                                Padding = new Thickness(14, 0, 14, 0),
+                                FontSize = 11,
+                                Margin = new Thickness(10, 0, 6, 0),
+                                VerticalAlignment = VerticalAlignment.Center,
+                                Cursor = Cursors.Hand
+                            };
+                            btnAct.SetResourceReference(Button.StyleProperty, isInfoOnlyHero ? "BtnDefault" : "BtnAccent");
+                            if (isInfoOnlyHero && heroInlineDetails != null)
+                            {
+                                Border capturedDetails = heroInlineDetails;
+                                string capturedDefault = defaultBtnText;
+                                btnAct.Click += (s, e) =>
+                                {
+                                    bool expand = (capturedDetails.Visibility != Visibility.Visible);
+                                    capturedDetails.Visibility = expand ? Visibility.Visible : Visibility.Collapsed;
+                                    btnAct.Content = expand ? (isPt ? "Ocultar" : "Hide") : capturedDefault;
+                                };
+                            }
+                            else
+                            {
+                                btnAct.Click += (s, e) =>
+                                {
+                                    if (capturedRec.ActionTag == "hero_protection") TileProtection_Click(s, null);
+                                    else if (capturedRec.ActionTag == "hero_reboot") TileReboot_Click(s, null);
+                                    else ExecuteRecommendationAction(capturedRec.ActionTag, capturedRec);
+                                };
+                            }
+                            Grid.SetColumn(btnAct, 2);
+                            g.Children.Add(btnAct);
+                        }
 
                         string capturedKey = dismissKey;
                         Button btnDismiss = new Button()
