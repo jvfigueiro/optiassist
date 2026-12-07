@@ -1,13 +1,12 @@
-﻿#Requires -Version 5.1
-<#
-.SYNOPSIS
-    OptiAssist bootstrapper for PowerShell (`irm <url> | iex`).
-.DESCRIPTION
-    Downloads only the required OptiAssist runtime files (OptiAssist.exe, Config/,
-    and license notices) directly from the GitHub main branch, verifies every file's
-    SHA-256 checksum against runtime-manifest.sha256, launches OptiAssist in
-    --portable mode as Administrator, and cleans up temporary files on exit.
-#>
+﻿# OptiAssist PowerShell Bootstrapper (`irm <url> | iex`)
+# Downloads only the required OptiAssist runtime files (OptiAssist.exe, Config/,
+# and license notices) directly from the GitHub main branch, verifies every file's
+# SHA-256 checksum against runtime-manifest.sha256, launches OptiAssist in
+# --portable mode as Administrator, and cleans up temporary files on exit.
+
+if ($PSVersionTable.PSVersion.Major -lt 5) {
+    throw 'OptiAssist requires Windows PowerShell 5.1 or PowerShell 7+.'
+}
 
 $ErrorActionPreference = 'Stop'
 
