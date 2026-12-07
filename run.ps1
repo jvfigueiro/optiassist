@@ -1,4 +1,4 @@
-﻿# OptiAssist PowerShell Bootstrapper (`irm <url> | iex`)
+# OptiAssist PowerShell Bootstrapper
 # Downloads only the required OptiAssist runtime files (OptiAssist.exe, Config/,
 # and license notices) directly from the GitHub main branch, verifies every file's
 # SHA-256 checksum against runtime-manifest.sha256, launches OptiAssist in
@@ -26,7 +26,7 @@ try {
     New-Item -ItemType Directory -Path $WorkDir -Force | Out-Null
 
     Write-Host ''
-    Write-Host '  OptiAssist — Portable Bootstrapper (GitHub main)' -ForegroundColor Cyan
+    Write-Host '  OptiAssist - Portable Bootstrapper (GitHub main)' -ForegroundColor Cyan
     Write-Host '  Fetching runtime manifest...' -ForegroundColor Gray
 
     $headers = @{ 'Cache-Control' = 'no-cache' }
