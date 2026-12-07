@@ -20,27 +20,42 @@ $ExePath = Join-Path $WorkDir 'OptiAssist.exe'
 try {
     try {
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        [Net.ServicePointManager]::DefaultConnectionLimit = 32
+        [Net.ServicePointManager]::Expect100Continue = $false
     } catch { }
 
     $ProgressPreference = 'SilentlyContinue'
     New-Item -ItemType Directory -Path $WorkDir -Force | Out-Null
 
     Write-Host ''
-    Write-Host '  OptiAssist - Portable Bootstrapper (GitHub main)' -ForegroundColor Cyan
-    Write-Host '  Fetching runtime manifest...' -ForegroundColor Gray
+    Write-Host '   ___        _   _   _            _     _   ' -ForegroundColor Cyan
+    Write-Host '  / _ \ _ __ | |_(_) / \   ___ ___(_)___| |_ ' -ForegroundColor Cyan
+    Write-Host ' | | | | ''_ \| __| |/ _ \ / __/ __| / __| __|' -ForegroundColor Cyan
+    Write-Host ' | |_| | |_) | |_| / ___ \\__ \__ \ \__ \ |_ ' -ForegroundColor Cyan
+    Write-Host '  \___/| .__/ \__|_/_/   \_\___/___/_|___/\__|' -ForegroundColor Cyan
+    Write-Host '       |_|                                    ' -ForegroundColor Cyan
+    Write-Host ''
 
     $headers = @{ 'Cache-Control' = 'no-cache' }
     $manifestRaw = Invoke-RestMethod -Uri $ManifestUrl -Headers $headers -TimeoutSec 20
 
     $entries = New-Object System.Collections.Generic.List[object]
+    $dirsToCreate = New-Object System.Collections.Generic.HashSet[string] ([StringComparer]::OrdinalIgnoreCase)
+
     foreach ($line in ($manifestRaw -split "`r?`n")) {
         $trimmed = $line.Trim()
         if ([string]::IsNullOrWhiteSpace($trimmed) -or $trimmed.StartsWith('#')) { continue }
         if ($trimmed -match '^([0-9a-fA-F]{64})\s+(.+)$') {
+            $rel = $matches[2].Trim().Replace('\', '/')
             $entries.Add([PSCustomObject]@{
                 Hash = $matches[1].ToLowerInvariant()
-                Path = $matches[2].Trim().Replace('\', '/')
+                Path = $rel
             })
+            $dest = Join-Path $WorkDir ($rel.Replace('/', '\'))
+            $parent = Split-Path -Parent $dest
+            if (-not [string]::IsNullOrEmpty($parent)) {
+                [void]$dirsToCreate.Add($parent)
+            }
         }
     }
 
@@ -48,22 +63,25 @@ try {
         throw 'Runtime manifest is empty or invalid.'
     }
 
-    Write-Host "  Downloading and verifying $($entries.Count) runtime files..." -ForegroundColor Cyan
+    foreach ($d in $dirsToCreate) {
+        if (-not [System.IO.Directory]::Exists($d)) {
+            [System.IO.Directory]::CreateDirectory($d) | Out-Null
+        }
+    }
 
-    $pool = [RunspaceFactory]::CreateRunspacePool(1, 6)
+    Write-Host '  Downloading, please wait' -ForegroundColor Cyan
+
+    $pool = [RunspaceFactory]::CreateRunspacePool(1, 16)
     $pool.Open()
     $jobs = New-Object System.Collections.Generic.List[object]
 
     $workerScript = {
         param($BaseUrl, $WorkRoot, $RelPath, $ExpectedHash, $Bust)
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        [Net.ServicePointManager]::DefaultConnectionLimit = 32
+        [Net.ServicePointManager]::Expect100Continue = $false
 
         $dest = Join-Path $WorkRoot ($RelPath.Replace('/', '\'))
-        $parent = Split-Path -Parent $dest
-        if (-not [string]::IsNullOrEmpty($parent) -and -not (Test-Path -LiteralPath $parent)) {
-            [System.IO.Directory]::CreateDirectory($parent) | Out-Null
-        }
-
         $segments = ($RelPath -split '/') | ForEach-Object { [Uri]::EscapeDataString($_) }
         $url = $BaseUrl + '/' + ($segments -join '/') + "?t=$Bust"
 
@@ -71,30 +89,30 @@ try {
         for ($attempt = 1; $attempt -le 3; $attempt++) {
             try {
                 $wc = New-Object System.Net.WebClient
-                $wc.Headers.Add('User-Agent', 'OptiAssist-Bootstrapper/1.0')
-                $wc.Headers.Add('Cache-Control', 'no-cache')
-                $wc.DownloadFile($url, $dest)
-                $wc.Dispose()
+                try {
+                    $wc.Headers.Add('User-Agent', 'OptiAssist-Bootstrapper/1.0')
+                    $wc.Headers.Add('Cache-Control', 'no-cache')
+                    $data = $wc.DownloadData($url)
+                } finally {
+                    $wc.Dispose()
+                }
 
                 $sha = [System.Security.Cryptography.SHA256]::Create()
                 try {
-                    $fs = [System.IO.File]::OpenRead($dest)
-                    try {
-                        $bytes = $sha.ComputeHash($fs)
-                    } finally {
-                        $fs.Dispose()
-                    }
+                    $hashBytes = $sha.ComputeHash($data)
                 } finally {
                     $sha.Dispose()
                 }
-                $actual = ([BitConverter]::ToString($bytes)).Replace('-', '').ToLowerInvariant()
+                $actual = ([BitConverter]::ToString($hashBytes)).Replace('-', '').ToLowerInvariant()
                 if ($actual -ne $ExpectedHash) {
                     throw "SHA-256 mismatch for $RelPath (expected $ExpectedHash, got $actual)"
                 }
+
+                [System.IO.File]::WriteAllBytes($dest, $data)
                 return $true
             } catch {
                 $lastErr = $_
-                Start-Sleep -Milliseconds (300 * $attempt)
+                Start-Sleep -Milliseconds (200 * $attempt)
             }
         }
         throw "Failed to download $RelPath : $($lastErr.Exception.Message)"
@@ -128,9 +146,7 @@ try {
         throw "OptiAssist.exe was not found in $WorkDir"
     }
 
-    Get-ChildItem -LiteralPath $WorkDir -Recurse -File | Unblock-File -ErrorAction SilentlyContinue
-
-    Write-Host '  Integrity verified. Launching OptiAssist (--portable)...' -ForegroundColor Green
+    Write-Host '  Launching OptiAssist' -ForegroundColor Green
     Start-Process -FilePath $ExePath -ArgumentList '--portable' -WorkingDirectory $WorkDir -Verb RunAs -Wait
 }
 finally {
