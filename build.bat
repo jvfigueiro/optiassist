@@ -23,6 +23,9 @@ echo.
 
 if %ERRORLEVEL% equ 0 (
     echo.
+    echo Generating runtime-manifest.sha256...
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0tests\Generate-RuntimeManifest.ps1" -RootDir "%~dp0."
+    echo.
     echo ===============================================================
     echo      OptiAssist.exe compiled SUCCESSFULLY! - Ready for Use
     echo ===============================================================

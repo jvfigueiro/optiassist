@@ -121,7 +121,7 @@ namespace OptiAssist.Addons.AppManager
         public string Id { get { return "app-manager"; } }
         public string Name { get { return T("Nav_AppManager", "App Manager"); } }
         public string Description { get { return T("PostInstall_Subtitle", "Automated installation of essential software and update of installed applications"); } }
-        public string Version { get { return "1.2.S7"; } }
+        public string Version { get { return "1.3.S9"; } }
         public string Author { get { return "João Figueiró"; } }
         public string Icon { get { return "📦"; } }
 

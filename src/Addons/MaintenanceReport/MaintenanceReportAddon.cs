@@ -717,7 +717,7 @@ namespace OptiAssist.Addons.MaintenanceReport
 
         public string Version
         {
-            get { return "1.2.S7"; }
+            get { return "1.3.S9"; }
         }
 
         public string Author

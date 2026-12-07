@@ -64,7 +64,7 @@ namespace OptiAssist
                 if (v != null) return v.ToString();
             }
             catch { }
-            return "1.2.S7";
+            return "1.3.S9";
         }
 
         public static GitHubUpdateResult CheckLatestRelease()

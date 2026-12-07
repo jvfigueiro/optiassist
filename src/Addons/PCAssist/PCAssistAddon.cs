@@ -29,8 +29,8 @@ namespace OptiAssist.Addons.PCAssist
         private CancellationTokenSource _benchCts;
         private int _tickCount = 0;
 
-        // UI Tabs (5 Tabs: Summary | Sensors | Devices | Battery | Bench)
-        private enum PCAssistTab { Summary, Sensors, Devices, Battery, Bench }
+        // UI Tabs (4 Tabs: Summary | Sensors | Devices | Battery)
+        private enum PCAssistTab { Summary, Sensors, Devices, Battery }
         private PCAssistTab _currentTab = PCAssistTab.Summary;
 
         private Border _tabSummaryBorder;
@@ -41,14 +41,12 @@ namespace OptiAssist.Addons.PCAssist
         private TextBlock _tabDevicesText;
         private Border _tabBatteryBorder;
         private TextBlock _tabBatteryText;
-        private Border _tabBenchBorder;
-        private TextBlock _tabBenchText;
 
         private ScrollViewer _pnlTabSummary;
         private ScrollViewer _pnlTabSensors;
         private ScrollViewer _pnlTabDevices;
         private ScrollViewer _pnlTabBattery;
-        private ScrollViewer _pnlTabBench;
+        private TextBlock _txtBenchSectionTitle;
 
         // Tab 2: Live Sensors (LibreHardwareMonitor) Controls
         private Border _bannerPawnIo;
@@ -146,7 +144,7 @@ namespace OptiAssist.Addons.PCAssist
         public string Id { get { return "hardware-monitor"; } }
         public string Name { get { return T("Nav_HardwareMonitor", "Hardware Monitor"); } }
         public string Description { get { return T("HardwareMonitor_Desc", "Hardware Monitor, Battery Health & Quick Bench Diagnostics"); } }
-        public string Version { get { return "1.2.S7"; } }
+        public string Version { get { return "1.3.S9"; } }
         public string Author { get { return "João Figueiró"; } }
         public string Icon { get { return "⚡"; } }
 
@@ -306,10 +304,6 @@ namespace OptiAssist.Addons.PCAssist
             _tabBatteryBorder.MouseLeftButtonDown += (s, e) => SwitchTab(PCAssistTab.Battery);
             tabsPanel.Children.Add(_tabBatteryBorder);
 
-            _tabBenchBorder = CreateTabButton("🚀 " + T("PCAssist_Tab_Bench", "Benchmark & Stress Test"), false, out _tabBenchText);
-            _tabBenchBorder.MouseLeftButtonDown += (s, e) => SwitchTab(PCAssistTab.Bench);
-            tabsPanel.Children.Add(_tabBenchBorder);
-
             tabsBar.Child = tabsPanel;
             Grid.SetRow(tabsBar, 1);
             root.Children.Add(tabsBar);
@@ -322,13 +316,11 @@ namespace OptiAssist.Addons.PCAssist
             _pnlTabSensors = BuildSensorsTab();
             _pnlTabDevices = BuildDevicesTab();
             _pnlTabBattery = BuildBatteryTab();
-            _pnlTabBench = BuildBenchTab();
 
             contentArea.Children.Add(_pnlTabSummary);
             contentArea.Children.Add(_pnlTabSensors);
             contentArea.Children.Add(_pnlTabDevices);
             contentArea.Children.Add(_pnlTabBattery);
-            contentArea.Children.Add(_pnlTabBench);
 
             root.Children.Add(contentArea);
 
@@ -385,15 +377,10 @@ namespace OptiAssist.Addons.PCAssist
             _tabBatteryText.FontWeight = tab == PCAssistTab.Battery ? FontWeights.Bold : FontWeights.Normal;
             _tabBatteryText.Foreground = tab == PCAssistTab.Battery ? GetResourceBrush("BrushAccent", "#0EA5E9") : GetResourceBrush("BrushTextSecondary", "#475569");
 
-            _tabBenchBorder.BorderThickness = new Thickness(0, 0, 0, tab == PCAssistTab.Bench ? 3 : 0);
-            _tabBenchText.FontWeight = tab == PCAssistTab.Bench ? FontWeights.Bold : FontWeights.Normal;
-            _tabBenchText.Foreground = tab == PCAssistTab.Bench ? GetResourceBrush("BrushAccent", "#0EA5E9") : GetResourceBrush("BrushTextSecondary", "#475569");
-
             _pnlTabSummary.Visibility = (tab == PCAssistTab.Summary) ? Visibility.Visible : Visibility.Collapsed;
             _pnlTabSensors.Visibility = (tab == PCAssistTab.Sensors) ? Visibility.Visible : Visibility.Collapsed;
             _pnlTabDevices.Visibility = (tab == PCAssistTab.Devices) ? Visibility.Visible : Visibility.Collapsed;
             _pnlTabBattery.Visibility = (tab == PCAssistTab.Battery) ? Visibility.Visible : Visibility.Collapsed;
-            _pnlTabBench.Visibility = (tab == PCAssistTab.Bench) ? Visibility.Visible : Visibility.Collapsed;
 
             if (tab == PCAssistTab.Battery) UpdateBatteryReport();
             if (tab == PCAssistTab.Sensors && _lastLhmSnapshot != null) RenderSensorsTab(_lastLhmSnapshot);
@@ -663,6 +650,7 @@ namespace OptiAssist.Addons.PCAssist
             grid.Children.Add(netAudioCard);
 
             rootPanel.Children.Add(grid);
+            rootPanel.Children.Add(BuildBenchSection());
             sv.Content = rootPanel;
             return sv;
         }
@@ -1437,11 +1425,20 @@ namespace OptiAssist.Addons.PCAssist
         }
         #endregion
 
-        #region TAB 4: Bench Diagnostics View
-        private ScrollViewer BuildBenchTab()
+        #region Bench & Stress Test Section (Embedded in System Summary)
+        private UIElement BuildBenchSection()
         {
-            ScrollViewer sv = CreateTabScrollViewer(Visibility.Collapsed);
-            StackPanel rootPanel = new StackPanel { Margin = new Thickness(4, 0, 4, 12) };
+            StackPanel rootPanel = new StackPanel { Margin = new Thickness(0, 14, 0, 4) };
+
+            _txtBenchSectionTitle = new TextBlock
+            {
+                Text = "🚀 " + T("PCAssist_Tab_Bench", "Benchmark & Stress Test"),
+                FontSize = 13.5,
+                FontWeight = FontWeights.Bold,
+                Foreground = GetResourceBrush("BrushAccent", "#0EA5E9"),
+                Margin = new Thickness(2, 0, 0, 8)
+            };
+            rootPanel.Children.Add(_txtBenchSectionTitle);
 
             // Live Thermal & Clock Monitoring Strip during Benchmarks
             Border liveStrip = CreateCard();
@@ -1626,8 +1623,7 @@ namespace OptiAssist.Addons.PCAssist
 
             rootPanel.Children.Add(benchGrid);
 
-            sv.Content = rootPanel;
-            return sv;
+            return rootPanel;
         }
 
         private async Task ExecuteBench(Func<CancellationToken, Task<BenchResult>> runFunc, Button triggerBtn, ProgressBar pb, TextBlock resultTxt)
@@ -2141,7 +2137,7 @@ namespace OptiAssist.Addons.PCAssist
             if (_tabSensorsText != null) _tabSensorsText.Text = "🌡️ " + T("PCAssist_Tab_Sensors", "Sensors");
             if (_tabDevicesText != null) _tabDevicesText.Text = "🔌 " + T("PCAssist_Tab_Devices", "Devices & Peripherals");
             if (_tabBatteryText != null) _tabBatteryText.Text = "🔋 " + T("PCAssist_Tab_Battery", "Battery & Power");
-            if (_tabBenchText != null) _tabBenchText.Text = "🚀 " + T("PCAssist_Tab_Bench", "Benchmark & Stress Test");
+            if (_txtBenchSectionTitle != null) _txtBenchSectionTitle.Text = "🚀 " + T("PCAssist_Tab_Bench", "Benchmark & Stress Test");
 
             if (_txtDesktopNoticeTitle != null) _txtDesktopNoticeTitle.Text = "🖥️ " + T("PCAssist_Battery_Desktop", "Desktop PC (No Battery)");
             if (_txtDesktopNoticeDesc != null) _txtDesktopNoticeDesc.Text = T("PCAssist_Battery_DesktopDesc", "This PC is connected directly to mains AC power with no integrated battery.");

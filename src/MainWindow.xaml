@@ -294,7 +294,7 @@
                                 ToolTip="Check for updates on GitHub"
                                 MouseLeftButtonDown="SidebarVersionBadge_Click">
                             <TextBlock x:Name="txtSidebarVersion"
-                                       Text="1.2.S7"
+                                       Text="1.3.S9"
                                        FontSize="10.5"
                                        FontWeight="SemiBold"
                                        Foreground="{DynamicResource BrushTextSecondary}"/>
@@ -1283,7 +1283,7 @@
                                            Margin="0,0,14,0"/>
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock x:Name="txtAboutVersion"
-                                                   Text="OptiAssist v1.2.S7"
+                                                   Text="OptiAssist v1.3.S9"
                                                    FontSize="16"
                                                    FontWeight="Bold"
                                                    Foreground="{DynamicResource BrushAccent}"
