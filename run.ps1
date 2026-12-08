@@ -43,7 +43,7 @@ try {
   %%%%%%%%%%       *+++++* 
   %%%%%%%@            ##   
    %%%%                    
-'@ -ForegroundColor Cyan
+'@
     Write-Host ''
 
     $headers = @{ 'Cache-Control' = 'no-cache' }
@@ -79,7 +79,7 @@ try {
         }
     }
 
-    Write-Host '  Initializing latest OAS runtime...' -ForegroundColor Cyan
+    Write-Host '  Initializing latest OAS runtime...'
 
     $pool = [RunspaceFactory]::CreateRunspacePool(1, 16)
     $pool.Open()
@@ -156,12 +156,64 @@ try {
         throw "OptiAssist.exe was not found in $WorkDir"
     }
 
-    Write-Host '  Launching App' -ForegroundColor Green
-    Start-Process -FilePath $ExePath -ArgumentList '--portable', '--ps' -WorkingDirectory $WorkDir -Verb RunAs -Wait
-    Write-Host ''
-    Write-Host '  Thank you for using OptiAssist. Come back whenever you need! :)' -ForegroundColor Cyan
-    Write-Host ''
-    Write-Host '  Show your support by giving us a star on GitHub: https://github.com/jvfigueiro/optiassist' -ForegroundColor Gray
+    Write-Host '  Launching App'
+    $uacDenied = $false
+    try {
+        Start-Process -FilePath $ExePath -ArgumentList '--portable', '--ps' -WorkingDirectory $WorkDir -Verb RunAs -Wait
+    } catch [System.ComponentModel.Win32Exception] {
+        if ($_.Exception.NativeErrorCode -eq 1223) {
+            $uacDenied = $true
+        } else {
+            throw
+        }
+    }
+
+    if ($uacDenied) {
+        Write-Host @'
+
+                                        ___
+                                __  _/:::>__
+                               /:/_/::/ _/::>
+                             _/:(/:::\_/::/
+                            _):::::::::::::\
+                          _/::::::::::::::::\____
+                         /      \:::::::::/      \
+                        |  ::/\  ::::::::  / \::   |
+                        / ::/  \  ::::::  /   |:::/
+                       /:::|    \::::::::/    |:::\
+                      /::::|     \::::::/     |::::\
+                    ,------:      \::::/      :------,
+                   /   ___  \0    /    \ 0   / ___  \
+                  : ,-' ) `  `---'      `---'   ( `-,  :
+                  \_    \         '     `        \_  _/
+                    \____\                         \/
+                          \                  _______\________
+                           \              ,-'                )
+                            \           ,-    ,----------- _/
+
+                             \             ,-'      \\ ) _/
+                              (___________/__________\\ /
+                               :;;;\___________________)
+                        ______,:;;;;;;;;:______
+                      ,;;;;;;;;;;;;;;;;;;;;;;;;\_
+                     /;;;;;;;;;;;;;;;;;;;;;;;;;;;\_
+                    /;;;;;;__;;;; ;;;;;; ;;;;;;;;;;\
+
+================== OptiAssist needs to run as Administrator privileges! ==================
+'@
+    } else {
+        Write-Host @'
+
+Star us on GitHub: https://github.com/jvfigueiro/optiassist
+Thank you for using OptiAssist! :)
+
+   .-.
+  |_:_|
+ /(_Y_)\
+( \/ \/ )
+May the force be with you!
+'@
+    }
 }
 finally {
     if (Test-Path -LiteralPath $WorkDir) {
