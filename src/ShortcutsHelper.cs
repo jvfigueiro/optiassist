@@ -1029,7 +1029,7 @@ OptiAssist provides system optimization, maintenance automation, and administrat
                 {
                     selectedAddons = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
                     {
-                        "Toolbox", "AppManager", "SystemCleaner", "StartupManager", "MaintenanceReport", "PCAssist"
+                        "Toolbox", "AppManager", "SystemCleaner", "StartupManager", "PCAssist"
                     };
                 }
                 selectedAddons.Add("Toolbox");
@@ -1913,14 +1913,14 @@ OptiAssist provides system optimization, maintenance automation, and administrat
             spModulesList.Children.Add(chkToolbox);
             addonCheckboxes["Toolbox"] = chkToolbox;
 
-            string[] knownAddons = new string[] { "AppManager", "SystemCleaner", "StartupManager", "MaintenanceReport", "PCAssist" };
+            string[] knownAddons = new string[] { "AppManager", "SystemCleaner", "StartupManager", "PCAssist" };
             foreach (var mod in knownAddons)
             {
                 CheckBox chk = new CheckBox
                 {
                     Content = GetFriendlyModuleName(mod),
                     Tag = mod,
-                    IsChecked = !string.Equals(mod, "MaintenanceReport", StringComparison.OrdinalIgnoreCase),
+                    IsChecked = true,
                     FontSize = 12,
                     Margin = new Thickness(0, 4, 0, 10),
                     Cursor = Cursors.Hand

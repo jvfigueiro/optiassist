@@ -68,7 +68,6 @@ namespace OptiAssist.Tests
                     @"Config\Data\OptiBoost\security_best_effort.json",
                     @"Config\Data\OptiBoost\services.json",
                     @"Config\Addons\AppManager\AppManager.dll",
-                    @"Config\Addons\MaintenanceReport\MaintenanceReport.dll",
                     @"Config\Addons\PCAssist\PCAssist.dll",
                     @"Config\Addons\PCAssist\LibreHardwareMonitorLib.dll",
                     @"Config\Addons\PCAssist\BlackSharp.Core.dll",

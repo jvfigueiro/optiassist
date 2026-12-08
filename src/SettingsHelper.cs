@@ -40,15 +40,14 @@ namespace OptiAssist
             EnableMaintenanceReport = false;
             OpenExternalLogsByDefault = false;
             AlwaysOnTop = false;
-            DisabledAddons = new List<string> { "maintenance-report" };
+            DisabledAddons = new List<string>();
             ModuleOrder = new List<string>
             {
                 "toolbox",
                 "app-manager",
                 "system-cleaner",
                 "startup-manager",
-                "hardware-monitor",
-                "maintenance-report"
+                "hardware-monitor"
             };
             CustomLogoPath = "";
             FreshStart = "true";

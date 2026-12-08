@@ -54,7 +54,6 @@ $requiredFiles = @(
 
     # Modular Add-on DLLs
     'Config\Addons\AppManager\AppManager.dll',
-    'Config\Addons\MaintenanceReport\MaintenanceReport.dll',
     'Config\Addons\PCAssist\PCAssist.dll',
     'Config\Addons\StartupManager\StartupManager.dll',
     'Config\Addons\SystemCleaner\SystemCleaner.dll',

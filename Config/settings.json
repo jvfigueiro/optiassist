@@ -14,5 +14,5 @@
   "CustomLogoPath": "",
   "freshstart": "false",
   "DisabledAddons": "",
-  "ModuleOrder": "toolbox,app-manager,system-cleaner,startup-manager,hardware-monitor,maintenance-report"
+  "ModuleOrder": "toolbox,app-manager,system-cleaner,startup-manager,hardware-monitor"
 }

@@ -3571,7 +3571,7 @@ namespace OptiAssist
                 "maintenance-folder", "installers-folder", "chris-titus",
                 "memory-diag", "dev-mgmt", "sys-dm", "reboot-uefi",
                 "toggle-theme", "install-pc",
-                "system-cleaner", "startup-manager", "maintenance-report",
+                "system-cleaner", "startup-manager",
                 "windows-tools", "logs", "settings", "about"
             };
             foreach (string sid in sectionIds)
