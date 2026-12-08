@@ -156,27 +156,39 @@ namespace OptiAssist.Debloater
 
             StackPanel root = new StackPanel() { Margin = new Thickness(0, 0, 0, 12) };
 
-            // Header & Controls Card
+            // Header & Controls Hero Card (Dashboard style)
             Border topCard = new Border()
             {
-                CornerRadius = new CornerRadius(8),
+                CornerRadius = new CornerRadius(12),
                 BorderThickness = new Thickness(1),
-                Padding = new Thickness(14),
-                Margin = new Thickness(0, 0, 0, 10)
+                Padding = new Thickness(18, 16, 18, 16),
+                Margin = new Thickness(0, 0, 0, 12)
             };
             topCard.SetResourceReference(Border.BackgroundProperty, "BrushBgCard");
             topCard.SetResourceReference(Border.BorderBrushProperty, "BrushBorderCard");
 
-            StackPanel topStack = new StackPanel();
+            StackPanel topCardStack = new StackPanel();
+
+            Grid heroHeaderGrid = new Grid();
+            heroHeaderGrid.ColumnDefinitions.Add(new ColumnDefinition() { Width = GridLength.Auto });
+            heroHeaderGrid.ColumnDefinitions.Add(new ColumnDefinition() { Width = new GridLength(1, GridUnitType.Star) });
+
+            Border boostIconCircle = CreateHeroIconCircle(
+                "M12 2L14.4 8.6L21 11L14.4 13.4L12 20L9.6 13.4L3 11L9.6 8.6L12 2Z",
+                Color.FromRgb(59, 130, 246));
+            Grid.SetColumn(boostIconCircle, 0);
+            heroHeaderGrid.Children.Add(boostIconCircle);
+
+            StackPanel heroRightCol = new StackPanel() { VerticalAlignment = VerticalAlignment.Center };
 
             StackPanel infoStack = new StackPanel() { VerticalAlignment = VerticalAlignment.Center };
             TextBlock lblTitle = new TextBlock()
             {
-                Text = "✨ " + T("OptiBoost_Title", "OptiBoost"),
-                FontSize = 14,
-                FontWeight = FontWeights.Bold
+                Text = T("OptiBoost_Title", "OptiBoost"),
+                FontSize = 15,
+                FontWeight = FontWeights.SemiBold
             };
-            lblTitle.SetResourceReference(TextBlock.ForegroundProperty, "BrushAccent");
+            lblTitle.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
             TextBlock lblSub = new TextBlock()
             {
                 Text = T("OptiBoost_Subtitle", "OptiBoost evaluates your installed hardware and Windows edition to determine automatic optimization suggestions tailored to your PC, or lets you configure everything manually with pre-change snapshots and rollback."),
@@ -187,7 +199,7 @@ namespace OptiAssist.Debloater
             lblSub.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
             infoStack.Children.Add(lblTitle);
             infoStack.Children.Add(lblSub);
-            topStack.Children.Add(infoStack);
+            heroRightCol.Children.Add(infoStack);
 
             WrapPanel btnPanel = new WrapPanel()
             {
@@ -375,13 +387,13 @@ namespace OptiAssist.Debloater
                 Grid.SetColumn(spRec, 1);
                 recGrid.Children.Add(spRec);
                 recStrip.Child = recGrid;
-                topStack.Children.Add(recStrip);
+                heroRightCol.Children.Add(recStrip);
             }
 
-            topStack.Children.Add(btnPanel);
-
-            StackPanel topCardStack = new StackPanel();
-            topCardStack.Children.Add(topStack);
+            Grid.SetColumn(heroRightCol, 1);
+            heroHeaderGrid.Children.Add(heroRightCol);
+            topCardStack.Children.Add(heroHeaderGrid);
+            topCardStack.Children.Add(btnPanel);
 
             // 7 Approved Profiles Bar
             WrapPanel presetBar = new WrapPanel() { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
@@ -1815,84 +1827,72 @@ namespace OptiAssist.Debloater
                 else if (f.Level == SecurityFeatureLevel.Disabled) countDisabled++;
             }
 
-            // 1. Hero Summary Card (Windows Defender & Overall Protection Posture)
+            // 1. Hero Summary Card (Dashboard style)
             Border heroCard = new Border()
             {
-                CornerRadius = new CornerRadius(8),
-                BorderThickness = new Thickness(1.2),
-                Padding = new Thickness(16),
-                Margin = new Thickness(0, 0, 0, 10)
+                CornerRadius = new CornerRadius(12),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(18, 16, 18, 16),
+                Margin = new Thickness(0, 0, 0, 12)
             };
             heroCard.SetResourceReference(Border.BackgroundProperty, "BrushBgCard");
+            heroCard.SetResourceReference(Border.BorderBrushProperty, "BrushBorderCard");
 
-            string heroBrushKey = "BrushSuccess";
-            string heroIcon = "🛡️";
+            Color heroColor = Color.FromRgb(34, 197, 94);
+            string heroPathData = "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 1.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17Zm4.28 5.72a.75.75 0 0 1 0 1.06l-5.25 5.25a.75.75 0 0 1-1.06 0L7.72 13.28a.75.75 0 0 1 1.06-1.06l1.72 1.72 4.72-4.72a.75.75 0 0 1 1.06 0Z";
             if (snap.OverallLevel == SecurityFeatureLevel.Disabled)
             {
-                heroBrushKey = "BrushDanger";
-                heroIcon = "🛑";
+                heroColor = Color.FromRgb(239, 68, 68);
+                heroPathData = "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm3.54 12.46a.75.75 0 0 1-1.06 1.06L12 13.06l-2.48 2.46a.75.75 0 1 1-1.06-1.06L10.94 12 8.46 9.54a.75.75 0 1 1 1.06-1.06L12 10.94l2.48-2.46a.75.75 0 1 1 1.06 1.06L13.06 12l2.48 2.46Z";
             }
             else if (snap.OverallLevel == SecurityFeatureLevel.Warning)
             {
-                heroBrushKey = "BrushWarning";
-                heroIcon = "⚠️";
+                heroColor = Color.FromRgb(245, 158, 11);
+                heroPathData = "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 5a.9.9 0 0 1 .9.9v5.2a.9.9 0 0 1-1.8 0V7.9A.9.9 0 0 1 12 7Zm0 10.5a1.1 1.1 0 1 1 0-2.2 1.1 1.1 0 0 1 0 2.2Z";
             }
-            heroCard.SetResourceReference(Border.BorderBrushProperty, heroBrushKey);
 
             Grid heroGrid = new Grid();
-            heroGrid.ColumnDefinitions.Add(new ColumnDefinition() { Width = new GridLength(1, GridUnitType.Star) });
             heroGrid.ColumnDefinitions.Add(new ColumnDefinition() { Width = GridLength.Auto });
+            heroGrid.ColumnDefinitions.Add(new ColumnDefinition() { Width = new GridLength(1, GridUnitType.Star) });
 
-            StackPanel heroInfo = new StackPanel();
+            Border secIconCircle = CreateHeroIconCircle(heroPathData, heroColor);
+            Grid.SetColumn(secIconCircle, 0);
+            heroGrid.Children.Add(secIconCircle);
+
+            StackPanel heroRight = new StackPanel() { VerticalAlignment = VerticalAlignment.Center };
+
+            Grid heroTopRow = new Grid();
+            heroTopRow.ColumnDefinitions.Add(new ColumnDefinition() { Width = new GridLength(1, GridUnitType.Star) });
+            heroTopRow.ColumnDefinitions.Add(new ColumnDefinition() { Width = GridLength.Auto });
+
+            StackPanel heroInfo = new StackPanel() { VerticalAlignment = VerticalAlignment.Center };
             TextBlock lblHeroTitle = new TextBlock()
             {
-                Text = heroIcon + "  " + snap.OverallHeadline,
-                FontSize = 14,
-                FontWeight = FontWeights.Bold,
+                Text = snap.OverallHeadline,
+                FontSize = 15,
+                FontWeight = FontWeights.SemiBold,
                 TextWrapping = TextWrapping.Wrap
             };
-            lblHeroTitle.SetResourceReference(TextBlock.ForegroundProperty, heroBrushKey);
+            lblHeroTitle.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
             heroInfo.Children.Add(lblHeroTitle);
 
             TextBlock lblHeroSub = new TextBlock()
             {
                 Text = snap.OverallSubtitle,
                 FontSize = 11.5,
-                Margin = new Thickness(0, 4, 0, 0),
+                Margin = new Thickness(0, 3, 0, 0),
                 TextWrapping = TextWrapping.Wrap
             };
             lblHeroSub.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
             heroInfo.Children.Add(lblHeroSub);
 
-            WrapPanel pillsPanel = new WrapPanel()
-            {
-                Orientation = Orientation.Horizontal,
-                Margin = new Thickness(0, 10, 0, 0)
-            };
-            pillsPanel.Children.Add(CreateSummaryCountPill(
-                string.Format(T("Sec_Count_ActiveFmt", "✔ {0} Active"), countProtected),
-                Color.FromRgb(16, 185, 129)));
-            if (countWarning > 0)
-            {
-                pillsPanel.Children.Add(CreateSummaryCountPill(
-                    string.Format(T("Sec_Count_WarningFmt", "⚠ {0} Attention"), countWarning),
-                    Color.FromRgb(245, 158, 11)));
-            }
-            if (countDisabled > 0)
-            {
-                pillsPanel.Children.Add(CreateSummaryCountPill(
-                    string.Format(T("Sec_Count_DisabledFmt", "✕ {0} Inactive"), countDisabled),
-                    Color.FromRgb(239, 68, 68)));
-            }
-            heroInfo.Children.Add(pillsPanel);
-
             Grid.SetColumn(heroInfo, 0);
-            heroGrid.Children.Add(heroInfo);
+            heroTopRow.Children.Add(heroInfo);
 
             StackPanel heroActions = new StackPanel()
             {
                 Orientation = Orientation.Horizontal,
-                VerticalAlignment = VerticalAlignment.Top,
+                VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(12, 0, 0, 0)
             };
 
@@ -1926,7 +1926,33 @@ namespace OptiAssist.Debloater
             heroActions.Children.Add(btnRefreshSec);
 
             Grid.SetColumn(heroActions, 1);
-            heroGrid.Children.Add(heroActions);
+            heroTopRow.Children.Add(heroActions);
+            heroRight.Children.Add(heroTopRow);
+
+            WrapPanel pillsPanel = new WrapPanel()
+            {
+                Orientation = Orientation.Horizontal,
+                Margin = new Thickness(0, 10, 0, 0)
+            };
+            pillsPanel.Children.Add(CreateSummaryCountPill(
+                string.Format(T("Sec_Count_ActiveFmt", "✔ {0} Active"), countProtected),
+                Color.FromRgb(16, 185, 129)));
+            if (countWarning > 0)
+            {
+                pillsPanel.Children.Add(CreateSummaryCountPill(
+                    string.Format(T("Sec_Count_WarningFmt", "⚠ {0} Attention"), countWarning),
+                    Color.FromRgb(245, 158, 11)));
+            }
+            if (countDisabled > 0)
+            {
+                pillsPanel.Children.Add(CreateSummaryCountPill(
+                    string.Format(T("Sec_Count_DisabledFmt", "✕ {0} Inactive"), countDisabled),
+                    Color.FromRgb(239, 68, 68)));
+            }
+            heroRight.Children.Add(pillsPanel);
+
+            Grid.SetColumn(heroRight, 1);
+            heroGrid.Children.Add(heroRight);
 
             heroCard.Child = heroGrid;
             root.Children.Add(heroCard);
@@ -1963,6 +1989,34 @@ namespace OptiAssist.Debloater
             root.Children.Add(listCard);
 
             return root;
+        }
+
+        private Border CreateHeroIconCircle(string pathData, Color accentColor)
+        {
+            Border circle = new Border()
+            {
+                Width = 64,
+                Height = 64,
+                CornerRadius = new CornerRadius(32),
+                Background = new SolidColorBrush(Color.FromArgb(0x1A, accentColor.R, accentColor.G, accentColor.B)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(0x44, accentColor.R, accentColor.G, accentColor.B)),
+                BorderThickness = new Thickness(1.5),
+                Margin = new Thickness(0, 0, 18, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+
+            System.Windows.Shapes.Path icon = new System.Windows.Shapes.Path()
+            {
+                Width = 34,
+                Height = 34,
+                Stretch = Stretch.Uniform,
+                Fill = new SolidColorBrush(accentColor),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Data = Geometry.Parse(pathData)
+            };
+            circle.Child = icon;
+            return circle;
         }
 
         private Border CreateSummaryCountPill(string text, Color fg)

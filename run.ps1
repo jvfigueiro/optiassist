@@ -27,40 +27,22 @@ try {
     $ProgressPreference = 'SilentlyContinue'
     New-Item -ItemType Directory -Path $WorkDir -Force | Out-Null
 
+    Write-Host ''
     Write-Host @'
-                                                            
-         %###%%                                             
-     %%#########%                                           
-    %%############%%                                        
-    %%###############%                          --::-=      
-    %%##################%                    =-:.....::=    
-    %%####################%               +-:.........:=    
-    %%#######################@         *-:......::....:=    
-    %%########@@%##############%    =:::......:-+=....:=    
-    %%########@  @%%##############=::......:-*# +-....:=    
-    %%########@     @%#############*=::.:-+#     -:...:=    
-    %%########@       @%%#############**#        -:...:=    
-    %%########@         ==+###############%      -:...:=    
-    %%########@     +-:::.::=*##############%    =:..::=    
-    %%########@  +-::.......:=#%##############%  =:..::=    
-    %%########@ -:......::-+%   @%%############  =:..::=    
-    %%########@ -.....:-+%      *****************+==-::=    
-    %%########@ =::.....::-=  #*++******************+=-=    
-    %%########@ @*-::......::=+-=====================-+*    
-    %%########@    @*-::..::-+=:------::::::::::::::::=+    
-    %%########@       @*--=###=-------::::::::::::::::=+    
-    @%########@        %######=-------::::::::::::::::=+    
-    @%########@     %%########=-----=-::::::-==-----==++    
-    @%########@   %###########=-----=-----==-=------:::-++  
-    @%########@ %#############=-----=#%%%*--====----:::::++ 
-    @%######################%#=-----=#%%*-----=====-----::+ 
-    @%####################%@ *=-----+#%#+----==+#%#+==---:=+
-    @%#################%%    *=-----+#%#=:::--=+%%%*===---=+
-    @%###############%@      *=-----=#%%+::::---========--++
-    @%############%%         #=-----=#%%#=:::::--=======-=+ 
-     %%%#######%%@          @#=-----=+****+::::-----====+*  
-        @%%##%%              @############%#+--::----=+*%@  
-                                          @@@%#*+++**%@@    
+    %%%                     
+  %%%%%%%                    OptiAssist
+  %%%%%%%%%%       *++++++   Version 1.3.S9 BETA
+  %%%%%%%%%%%%% *+++++++++   Copyright (C) 2026 jvfigueiro
+  %%%%%  %%%%%%%*++# *++++   https://jvfigueiro.com/projects/optiassist
+  %%%%%  ++*#%%%%%%%%*++++ 
+  %%%%%++++++#%%%%%%%#++++ 
+  %%%%%*+++++*%%%%%%%#++++ 
+  %%%%%  **+*#%%%%%%%*++++ 
+  %%%%%  %%%%%%%*++* *++++ 
+  %%%%%%%%%%%%% *+++++++++ 
+  %%%%%%%%%%       *+++++* 
+  %%%%%%%@            ##   
+   %%%%                    
 '@ -ForegroundColor Cyan
     Write-Host ''
 
@@ -97,7 +79,7 @@ try {
         }
     }
 
-    Write-Host '  Downloading, please wait' -ForegroundColor Cyan
+    Write-Host '  Initializing latest OAS runtime...' -ForegroundColor Cyan
 
     $pool = [RunspaceFactory]::CreateRunspacePool(1, 16)
     $pool.Open()
@@ -174,8 +156,12 @@ try {
         throw "OptiAssist.exe was not found in $WorkDir"
     }
 
-    Write-Host '  Launching OptiAssist' -ForegroundColor Green
+    Write-Host '  Launching App' -ForegroundColor Green
     Start-Process -FilePath $ExePath -ArgumentList '--portable', '--ps' -WorkingDirectory $WorkDir -Verb RunAs -Wait
+    Write-Host ''
+    Write-Host '  Thank you for using OptiAssist. Come back whenever you need! :)' -ForegroundColor Cyan
+    Write-Host ''
+    Write-Host '  Show your support by giving us a star on GitHub: https://github.com/jvfigueiro/optiassist' -ForegroundColor Gray
 }
 finally {
     if (Test-Path -LiteralPath $WorkDir) {
