@@ -35,6 +35,11 @@ namespace OptiAssist.Debloater
         private ContentControl _debloaterHost;
         private ContentControl _compatHost;
         private ContentControl _securityHost;
+        private StackPanel _debloatCardsHost;
+        private Border _debloatProgressOverlay;
+        private TextBlock _txtDebloatProgressTitle;
+        private TextBlock _txtDebloatProgressItem;
+        private Button _btnDebloatProgressTerminal;
 
         public WindowsToolsTabsController(IOptiAssistHost host, Action<string> log, Action onQuickFixApplied)
         {
@@ -480,6 +485,71 @@ namespace OptiAssist.Debloater
             topCard.Child = topCardStack;
             root.Children.Add(topCard);
 
+            _debloatProgressOverlay = new Border()
+            {
+                CornerRadius = new CornerRadius(8),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(28),
+                Margin = new Thickness(0, 4, 0, 10),
+                Visibility = Visibility.Collapsed
+            };
+            _debloatProgressOverlay.SetResourceReference(Border.BackgroundProperty, "BrushBgCard");
+            _debloatProgressOverlay.SetResourceReference(Border.BorderBrushProperty, "BrushBorderCard");
+
+            StackPanel overlayCenter = new StackPanel()
+            {
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center
+            };
+
+            _txtDebloatProgressTitle = new TextBlock()
+            {
+                Text = T("OptiBoost_Overlay_Title", "⏳ Applying selected optimizations..."),
+                FontSize = 15,
+                FontWeight = FontWeights.Bold,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                TextAlignment = TextAlignment.Center,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 8)
+            };
+            _txtDebloatProgressTitle.SetResourceReference(TextBlock.ForegroundProperty, "BrushAccent");
+            overlayCenter.Children.Add(_txtDebloatProgressTitle);
+
+            _txtDebloatProgressItem = new TextBlock()
+            {
+                Text = "",
+                FontSize = 13,
+                FontWeight = FontWeights.SemiBold,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                TextAlignment = TextAlignment.Center,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 16)
+            };
+            _txtDebloatProgressItem.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
+            overlayCenter.Children.Add(_txtDebloatProgressItem);
+
+            _btnDebloatProgressTerminal = new Button()
+            {
+                Content = ">_ " + T("Btn_CheckStatusTerminal", "Check Status via Terminal"),
+                Height = 30,
+                Padding = new Thickness(16, 0, 16, 0),
+                FontSize = 11.5,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Cursor = Cursors.Hand
+            };
+            _btnDebloatProgressTerminal.SetResourceReference(Button.StyleProperty, "BtnDefault");
+            _btnDebloatProgressTerminal.Click += (s, e) =>
+            {
+                if (_host != null) _host.OpenLogWindow();
+            };
+            overlayCenter.Children.Add(_btnDebloatProgressTerminal);
+
+            _debloatProgressOverlay.Child = overlayCenter;
+            root.Children.Add(_debloatProgressOverlay);
+
+            _debloatCardsHost = new StackPanel();
+            root.Children.Add(_debloatCardsHost);
+
             // Tweak Cards
             for (int i = 0; i < catalogTweaks.Count; i++)
             {
@@ -651,7 +721,7 @@ namespace OptiAssist.Debloater
                 row.Children.Add(actionCol);
 
                 card.Child = row;
-                root.Children.Add(card);
+                _debloatCardsHost.Children.Add(card);
                 _debloatChecks.Add(new KeyValuePair<CheckBox, DebloatTweakDefinition>(chk, tweak));
                 _debloatCards.Add(new KeyValuePair<Border, DebloatTweakDefinition>(card, tweak));
             }
@@ -976,7 +1046,6 @@ namespace OptiAssist.Debloater
         private void RunDeclarativeDebloatAsync(List<DebloatTweakDefinition> tweaksToApply, Button triggerBtn)
         {
             if (tweaksToApply == null || tweaksToApply.Count == 0) return;
-            if (_host != null) _host.OpenLogWindow();
 
             object origContent = triggerBtn != null ? triggerBtn.Content : null;
             if (triggerBtn != null)
@@ -985,8 +1054,21 @@ namespace OptiAssist.Debloater
                 triggerBtn.Content = "⏳...";
             }
 
+            if (_debloatCardsHost != null) _debloatCardsHost.Visibility = Visibility.Collapsed;
+            if (_debloatProgressOverlay != null) _debloatProgressOverlay.Visibility = Visibility.Visible;
+            if (_txtDebloatProgressTitle != null) _txtDebloatProgressTitle.Text = T("OptiBoost_Overlay_Title", "⏳ Applying selected optimizations...");
+            if (_btnDebloatProgressTerminal != null) _btnDebloatProgressTerminal.Content = ">_ " + T("Btn_CheckStatusTerminal", "Check Status via Terminal");
+
             bool shouldCreateRestorePoint = (_chkDebloatRestorePoint != null && _chkDebloatRestorePoint.IsChecked == true);
             string activeProfile = _selectedProfile ?? "";
+
+            if (_txtDebloatProgressItem != null)
+            {
+                string firstTitle = T(tweaksToApply[0].titleKey, tweaksToApply[0].titleFallback);
+                _txtDebloatProgressItem.Text = shouldCreateRestorePoint
+                    ? T("OptiBoost_Overlay_RestorePoint", "🛡️ Creating Windows System Restore Point...")
+                    : string.Format("✨ (1/{0}) {1}", tweaksToApply.Count, firstTitle);
+            }
 
             System.Threading.ThreadPool.QueueUserWorkItem(state =>
             {
@@ -995,7 +1077,22 @@ namespace OptiAssist.Debloater
                     SystemRestoreHelper.CreateRestorePoint("OptiAssist Debloater (" + (string.IsNullOrEmpty(activeProfile) ? "Custom" : activeProfile) + ")", HostLog);
                 }
 
-                DebloatBackupSession session = _debloatEngine.ApplyTweaksWithSnapshot(tweaksToApply, HostLog, T, activeProfile);
+                DebloatBackupSession session = _debloatEngine.ApplyTweaksWithSnapshot(
+                    tweaksToApply,
+                    HostLog,
+                    T,
+                    activeProfile,
+                    (idx, total, tTitle) =>
+                    {
+                        if (Application.Current != null)
+                        {
+                            Application.Current.Dispatcher.BeginInvoke(new Action(() =>
+                            {
+                                if (_txtDebloatProgressItem != null)
+                                    _txtDebloatProgressItem.Text = string.Format("✨ ({0}/{1}) {2}", idx, total, tTitle);
+                            }));
+                        }
+                    });
                 _lastDebloatSessionId = session != null ? session.sessionId : "";
 
                 Application.Current.Dispatcher.BeginInvoke(new Action(() =>
@@ -1005,6 +1102,8 @@ namespace OptiAssist.Debloater
                         triggerBtn.IsEnabled = true;
                         triggerBtn.Content = origContent;
                     }
+                    if (_debloatProgressOverlay != null) _debloatProgressOverlay.Visibility = Visibility.Collapsed;
+                    if (_debloatCardsHost != null) _debloatCardsHost.Visibility = Visibility.Visible;
                     HostLog("[DEBLOATER] ✔️ Declarative execution & snapshot completed.");
                     RebuildDebloaterView();
                     if (_securityHost != null) RebuildSecurityView();

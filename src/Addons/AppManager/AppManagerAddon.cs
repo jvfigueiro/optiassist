@@ -58,7 +58,12 @@ namespace OptiAssist.Addons.AppManager
         private StackPanel _pnlWingetLogsAction;
         private Button _btnViewLogsFromUpgrade;
         private Border _borderUpgradesList;
+        private ScrollViewer _svUpgrades;
         private ItemsControl _icWingetUpgradesList;
+        private Border _pnlUpdatesOverlay;
+        private TextBlock _txtUpdatesOverlayTitle;
+        private TextBlock _txtUpdatesOverlayApp;
+        private Button _btnUpdatesOverlayTerminal;
         private Grid _gridUpgradeActions;
         private Button _btnSelectAllUpgrades;
         private Button _btnDeselectAllUpgrades;
@@ -109,6 +114,11 @@ namespace OptiAssist.Addons.AppManager
         private TextBlock _txtAppsInstallCardTitle;
         private TextBlock _txtAppsInstallCardSub;
         private ItemsControl _icAppsList;
+        private ScrollViewer _svAppsList;
+        private Border _pnlInstallOverlay;
+        private TextBlock _txtInstallOverlayTitle;
+        private TextBlock _txtInstallOverlayApp;
+        private Button _btnInstallOverlayTerminal;
         private ProgressBar _pbInstallProgress;
         private Button _btnSelectEssentials;
         private Button _btnDeselectAll;
@@ -431,15 +441,25 @@ namespace OptiAssist.Addons.AppManager
             _borderUpgradesList.SetResourceReference(Border.BackgroundProperty, "BrushBgPrimary");
             _borderUpgradesList.SetResourceReference(Border.BorderBrushProperty, "BrushBorderCard");
 
-            ScrollViewer svUpgrades = new ScrollViewer() { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            _svUpgrades = new ScrollViewer() { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             _icWingetUpgradesList = new ItemsControl();
             _icWingetUpgradesList.ItemTemplate = BuildWingetUpgradeItemTemplate();
             if (_wingetUpgrades != null)
             {
                 _icWingetUpgradesList.ItemsSource = _wingetUpgrades;
             }
-            svUpgrades.Content = _icWingetUpgradesList;
-            _borderUpgradesList.Child = svUpgrades;
+            _svUpgrades.Content = _icWingetUpgradesList;
+
+            _pnlUpdatesOverlay = BuildExecutionOverlay(
+                T("Upgrade_Overlay_Title", "⏳ Updating applications..."),
+                out _txtUpdatesOverlayTitle,
+                out _txtUpdatesOverlayApp,
+                out _btnUpdatesOverlayTerminal);
+
+            Grid upgContentHost = new Grid();
+            upgContentHost.Children.Add(_svUpgrades);
+            upgContentHost.Children.Add(_pnlUpdatesOverlay);
+            _borderUpgradesList.Child = upgContentHost;
             Grid.SetRow(_borderUpgradesList, 3);
             upgStack.Children.Add(_borderUpgradesList);
 
@@ -898,12 +918,22 @@ namespace OptiAssist.Addons.AppManager
             borderAppsList.SetResourceReference(Border.BackgroundProperty, "BrushBgPrimary");
             borderAppsList.SetResourceReference(Border.BorderBrushProperty, "BrushBorderCard");
 
-            ScrollViewer svAppsList = new ScrollViewer() { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            _svAppsList = new ScrollViewer() { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
             _icAppsList = new ItemsControl();
             _icAppsList.ItemTemplate = BuildInstallAppItemTemplate();
             _icAppsList.ItemsSource = _apps;
-            svAppsList.Content = _icAppsList;
-            borderAppsList.Child = svAppsList;
+            _svAppsList.Content = _icAppsList;
+
+            _pnlInstallOverlay = BuildExecutionOverlay(
+                T("Install_Overlay_Title", "⏳ Installing selected applications..."),
+                out _txtInstallOverlayTitle,
+                out _txtInstallOverlayApp,
+                out _btnInstallOverlayTerminal);
+
+            Grid appsContentHost = new Grid();
+            appsContentHost.Children.Add(_svAppsList);
+            appsContentHost.Children.Add(_pnlInstallOverlay);
+            borderAppsList.Child = appsContentHost;
             Grid.SetRow(borderAppsList, 2);
             installStack.Children.Add(borderAppsList);
 
@@ -1500,6 +1530,12 @@ namespace OptiAssist.Addons.AppManager
                 _pbInstallProgress.Maximum = selected.Count;
             }
 
+            if (_svAppsList != null) _svAppsList.Visibility = Visibility.Collapsed;
+            if (_pnlInstallOverlay != null) _pnlInstallOverlay.Visibility = Visibility.Visible;
+            if (_txtInstallOverlayTitle != null) _txtInstallOverlayTitle.Text = T("Install_Overlay_Title", "⏳ Installing selected applications...");
+            if (_txtInstallOverlayApp != null) _txtInstallOverlayApp.Text = string.Format("📦 (1/{0}) {1}", selected.Count, selected[0].Name);
+            if (_btnInstallOverlayTerminal != null) _btnInstallOverlayTerminal.Content = ">_ " + T("Btn_CheckStatusTerminal", "Check Status via Terminal");
+
             ThreadPool.QueueUserWorkItem(state =>
             {
                 Log("=================================================");
@@ -1514,6 +1550,17 @@ namespace OptiAssist.Addons.AppManager
                 foreach (var app in selected)
                 {
                     current++;
+                    int curIdx = current;
+                    string curName = app.Name;
+                    if (Application.Current != null)
+                    {
+                        Application.Current.Dispatcher.BeginInvoke(new Action(() =>
+                        {
+                            if (_txtInstallOverlayApp != null)
+                                _txtInstallOverlayApp.Text = string.Format("📦 ({0}/{1}) {2}", curIdx, selected.Count, curName);
+                        }));
+                    }
+
                     Log(string.Format("[{0}/{1}] Processing: {2}...", current, selected.Count, app.Name));
                     InstallerHelper.InstallApp(app, wingetFallback, msg => Log(msg));
                     Log("");
@@ -1536,6 +1583,8 @@ namespace OptiAssist.Addons.AppManager
                 {
                     Application.Current.Dispatcher.Invoke(new Action(() =>
                     {
+                        if (_pnlInstallOverlay != null) _pnlInstallOverlay.Visibility = Visibility.Collapsed;
+                        if (_svAppsList != null) _svAppsList.Visibility = Visibility.Visible;
                         if (_btnRunInstallSelected != null) _btnRunInstallSelected.IsEnabled = true;
                         OptiDialog.Show(T("Msg_InstallCompleted", "Installation of selected programs completed!"), "OptiAssist", MessageBoxButton.OK, MessageBoxImage.Information);
                     }));
@@ -1676,6 +1725,12 @@ namespace OptiAssist.Addons.AppManager
             _wingetStatusState = WingetStatusState.Updating;
             UpdateWingetStatusText();
 
+            if (_svUpgrades != null) _svUpgrades.Visibility = Visibility.Collapsed;
+            if (_pnlUpdatesOverlay != null) _pnlUpdatesOverlay.Visibility = Visibility.Visible;
+            if (_txtUpdatesOverlayTitle != null) _txtUpdatesOverlayTitle.Text = T("Upgrade_Overlay_Title", "⏳ Updating applications...");
+            if (_txtUpdatesOverlayApp != null) _txtUpdatesOverlayApp.Text = string.Format("🔄 (1/{0}) {1}", selected.Count, _wingetCurrentAppName);
+            if (_btnUpdatesOverlayTerminal != null) _btnUpdatesOverlayTerminal.Content = ">_ " + T("Btn_CheckStatusTerminal", "Check Status via Terminal");
+
             ThreadPool.QueueUserWorkItem(state =>
             {
                 Log("=================================================");
@@ -1697,6 +1752,8 @@ namespace OptiAssist.Addons.AppManager
                             _wingetUpdatingCurrentIndex = curIdx;
                             _wingetCurrentAppName = appDisplayName;
                             UpdateWingetStatusText();
+                            if (_txtUpdatesOverlayApp != null)
+                                _txtUpdatesOverlayApp.Text = string.Format("🔄 ({0}/{1}) {2}", curIdx, selected.Count, appDisplayName);
                         }));
                     }
                     Log(string.Format("[{0}/{1}] Updating {2} ({3})...", current, selected.Count, item.Name, item.Id));
@@ -1715,6 +1772,8 @@ namespace OptiAssist.Addons.AppManager
                     {
                         _wingetUpdatingCurrentIndex = 0;
                         _wingetCurrentAppName = "";
+                        if (_pnlUpdatesOverlay != null) _pnlUpdatesOverlay.Visibility = Visibility.Collapsed;
+                        if (_svUpgrades != null) _svUpgrades.Visibility = Visibility.Visible;
                         if (_btnUpgradeSelected != null) _btnUpgradeSelected.IsEnabled = true;
                         if (_btnUpgradeAll != null) _btnUpgradeAll.IsEnabled = true;
                         if (_pbWingetScan != null) _pbWingetScan.Visibility = Visibility.Collapsed;
@@ -1743,6 +1802,12 @@ namespace OptiAssist.Addons.AppManager
             _wingetCurrentAppName = (_wingetUpgrades != null && _wingetUpgrades.Count > 0) ? _wingetUpgrades[0].Name : "";
             _wingetStatusState = WingetStatusState.UpdatingAll;
             UpdateWingetStatusText();
+
+            if (_svUpgrades != null) _svUpgrades.Visibility = Visibility.Collapsed;
+            if (_pnlUpdatesOverlay != null) _pnlUpdatesOverlay.Visibility = Visibility.Visible;
+            if (_txtUpdatesOverlayTitle != null) _txtUpdatesOverlayTitle.Text = T("Upgrade_Overlay_Title", "⏳ Updating applications...");
+            if (_txtUpdatesOverlayApp != null) _txtUpdatesOverlayApp.Text = string.IsNullOrEmpty(_wingetCurrentAppName) ? "winget upgrade --all" : ("🔄 " + _wingetCurrentAppName);
+            if (_btnUpdatesOverlayTerminal != null) _btnUpdatesOverlayTerminal.Content = ">_ " + T("Btn_CheckStatusTerminal", "Check Status via Terminal");
 
             List<WingetUpgradeItem> knownItems = new List<WingetUpgradeItem>();
             if (_wingetUpgrades != null)
@@ -1791,6 +1856,8 @@ namespace OptiAssist.Addons.AppManager
                             {
                                 _wingetCurrentAppName = appToShow;
                                 UpdateWingetStatusText();
+                                if (_txtUpdatesOverlayApp != null)
+                                    _txtUpdatesOverlayApp.Text = "🔄 " + appToShow;
                             }));
                         }
                     }
@@ -1805,6 +1872,8 @@ namespace OptiAssist.Addons.AppManager
                     Application.Current.Dispatcher.Invoke(new Action(() =>
                     {
                         _wingetCurrentAppName = "";
+                        if (_pnlUpdatesOverlay != null) _pnlUpdatesOverlay.Visibility = Visibility.Collapsed;
+                        if (_svUpgrades != null) _svUpgrades.Visibility = Visibility.Visible;
                         if (_btnUpgradeSelected != null) _btnUpgradeSelected.IsEnabled = true;
                         if (_btnUpgradeAll != null) _btnUpgradeAll.IsEnabled = true;
                         if (_pbWingetScan != null) _pbWingetScan.Visibility = Visibility.Collapsed;
@@ -1816,6 +1885,68 @@ namespace OptiAssist.Addons.AppManager
                     }));
                 }
             });
+        }
+
+        private Border BuildExecutionOverlay(string initialTitle, out TextBlock titleTb, out TextBlock appTb, out Button terminalBtn)
+        {
+            Border overlay = new Border()
+            {
+                Padding = new Thickness(24),
+                Visibility = Visibility.Collapsed,
+                VerticalAlignment = VerticalAlignment.Stretch,
+                HorizontalAlignment = HorizontalAlignment.Stretch
+            };
+
+            StackPanel center = new StackPanel()
+            {
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center
+            };
+
+            titleTb = new TextBlock()
+            {
+                Text = initialTitle,
+                FontSize = 15,
+                FontWeight = FontWeights.Bold,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                TextAlignment = TextAlignment.Center,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 8)
+            };
+            titleTb.SetResourceReference(TextBlock.ForegroundProperty, "BrushAccent");
+            center.Children.Add(titleTb);
+
+            appTb = new TextBlock()
+            {
+                Text = "",
+                FontSize = 13,
+                FontWeight = FontWeights.SemiBold,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                TextAlignment = TextAlignment.Center,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 16)
+            };
+            appTb.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
+            center.Children.Add(appTb);
+
+            terminalBtn = new Button()
+            {
+                Content = ">_ " + T("Btn_CheckStatusTerminal", "Check Status via Terminal"),
+                Height = 30,
+                Padding = new Thickness(16, 0, 16, 0),
+                FontSize = 11.5,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Cursor = System.Windows.Input.Cursors.Hand
+            };
+            terminalBtn.SetResourceReference(Button.StyleProperty, "BtnDefault");
+            terminalBtn.Click += (s, e) =>
+            {
+                if (_host != null) _host.OpenLogWindow();
+            };
+            center.Children.Add(terminalBtn);
+
+            overlay.Child = center;
+            return overlay;
         }
 
         private bool IsRunningFromInstalledLocation()

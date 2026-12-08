@@ -1347,7 +1347,8 @@ namespace OptiAssist.Debloater
             List<DebloatTweakDefinition> tweaks,
             Action<string> log,
             Func<string, string, string> localizer,
-            string profileName = null)
+            string profileName = null,
+            Action<int, int, string> onProgress = null)
         {
             DebloatBackupSession session = new DebloatBackupSession();
             session.osBuild = GetWindowsBuildNumber();
@@ -1387,6 +1388,10 @@ namespace OptiAssist.Debloater
                     if (tweak == null) continue;
 
                     string title = localizer != null ? localizer(tweak.titleKey, tweak.titleFallback) : tweak.titleFallback;
+                    if (onProgress != null)
+                    {
+                        onProgress(i + 1, tweaks.Count, title);
+                    }
                     if (log != null)
                     {
                         log(string.Format("[DEBLOATER {0}/{1}] Applying '{2}' ({3})...", i + 1, tweaks.Count, title, tweak.id));

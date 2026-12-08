@@ -741,7 +741,7 @@ namespace OptiAssist
             if (lblMotherboard != null) lblMotherboard.Text = unknown;
             if (lblBiosTag != null) lblBiosTag.Text = LocalizationHelper.Get("Label_Bios", "BIOS: ");
             if (lblBiosInfo != null) lblBiosInfo.Text = unknown;
-            if (lblDiskDetails != null) lblDiskDetails.Text = LocalizationHelper.Get("Label_Storage", "Storage: ") + unknown;
+            if (lblDiskDetails != null) lblDiskDetails.Text = unknown;
             if (lblSerialNumber != null) lblSerialNumber.Text = unknown;
 
             if (txtBitLockerStatus != null) txtBitLockerStatus.Text = unknown;
@@ -774,7 +774,7 @@ namespace OptiAssist
             lblMotherboard.Text = LocalizationHelper.Get("Status_Detecting", "Detecting...");
             if (lblBiosTag != null) lblBiosTag.Text = LocalizationHelper.Get("Label_Bios", "BIOS: ");
             lblBiosInfo.Text = LocalizationHelper.Get("Status_Detecting", "Detecting...");
-            lblDiskDetails.Text = LocalizationHelper.Get("Label_Storage", "Storage: ") + LocalizationHelper.Get("Status_Detecting", "Detecting...");
+            lblDiskDetails.Text = LocalizationHelper.Get("Status_Detecting", "Detecting...");
             lblSerialNumber.Text = "...";
 
             txtBitLockerStatus.Text = LocalizationHelper.Get("Status_Detecting", "Checking...");
@@ -969,8 +969,7 @@ namespace OptiAssist
             lblMotherboard.Text = moboText;
             if (lblBiosTag != null) lblBiosTag.Text = LocalizationHelper.Get("Label_Bios", "BIOS: ");
             lblBiosInfo.Text = biosText;
-            lblDiskDetails.Text = string.Format("{0}{1}",
-                LocalizationHelper.Get("Label_Storage", "Storage: "), diskText);
+            lblDiskDetails.Text = diskText ?? "";
 
             if (pnlOtherDisks != null)
             {
@@ -4633,7 +4632,7 @@ namespace OptiAssist
                 if (lblMotherboard != null) lblMotherboard.Text = detecting;
                 if (lblBiosTag != null) lblBiosTag.Text = LocalizationHelper.Get("Label_Bios", "BIOS: ");
                 if (lblBiosInfo != null) lblBiosInfo.Text = detecting;
-                if (lblDiskDetails != null) lblDiskDetails.Text = LocalizationHelper.Get("Label_Storage", "Storage: ") + detecting;
+                if (lblDiskDetails != null) lblDiskDetails.Text = detecting;
                 if (lblSerialNumber != null) lblSerialNumber.Text = LocalizationHelper.Get("Status_NotDetected", "Not available");
                 if (lblMachineName != null) lblMachineName.Text = detecting;
 
