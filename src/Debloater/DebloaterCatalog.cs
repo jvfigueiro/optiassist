@@ -176,6 +176,7 @@ namespace OptiAssist.Debloater
         public string QuickActionUri { get; set; }
         public string QuickActionLabel { get; set; }
         public bool ForceUncheckedByCondition { get; set; }
+        public bool ShowConditionNoteOnlyWhenChecked { get; set; }
 
         public DebloatTweakDefinition()
         {
@@ -203,6 +204,7 @@ namespace OptiAssist.Debloater
             QuickActionUri = "";
             QuickActionLabel = "";
             ForceUncheckedByCondition = false;
+            ShowConditionNoteOnlyWhenChecked = false;
         }
     }
 

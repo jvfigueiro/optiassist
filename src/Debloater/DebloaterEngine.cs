@@ -455,17 +455,22 @@ namespace OptiAssist.Debloater
                 if (!isSsd)
                 {
                     string diskLabel = isEmmc ? "eMMC/SD" : (string.IsNullOrEmpty(media) ? (isPt ? "HDD/Desconhecido" : "HDD/Unknown") : media);
-                    tweak.HardwareConditionBadge = (isPt ? "Preservado (" : "Preserved (") + diskLabel + ")";
-                    tweak.HardwareConditionReason = isPt
-                        ? ("SysMain mantido ativo pois a unidade do sistema é " + diskLabel + " (desativado apenas em SSD/NVMe).")
-                        : ("SysMain kept active because the system drive is " + diskLabel + " (disabled only on SSD/NVMe).");
+                    tweak.HardwareConditionBadge = "";
+                    tweak.HardwareConditionReason = string.IsNullOrEmpty(media)
+                        ? (isPt
+                            ? "Não foi possível identificar o tipo do disco do sistema; o SysMain foi mantido ativo por segurança."
+                            : "Could not identify the system drive type; SysMain was kept active for safety.")
+                        : (isPt
+                            ? ("Mantido ativo porque o disco do sistema é " + diskLabel + " (desativado apenas em SSD/NVMe).")
+                            : ("Kept active because the system drive is " + diskLabel + " (disabled only on SSD/NVMe)."));
                     blockReason = tweak.HardwareConditionReason;
                     return false;
                 }
-                tweak.HardwareConditionBadge = "SSD/NVMe";
+                tweak.HardwareConditionBadge = "";
+                tweak.ShowConditionNoteOnlyWhenChecked = true;
                 tweak.HardwareConditionReason = isPt
-                    ? "Unidade do sistema identificada como SSD/NVMe — seguro desativar o SysMain."
-                    : "System drive identified as SSD/NVMe — safe to disable SysMain.";
+                    ? "Recomenda-se desativar o SysMain em discos SSD/NVMe para reduzir leituras em segundo plano."
+                    : "Recommended to disable SysMain on SSD/NVMe drives to reduce background disk reads.";
                 return true;
             }
 
@@ -477,36 +482,32 @@ namespace OptiAssist.Debloater
                 bool legacyGpu = IsLegacyOrProblematicIgpu(platform);
                 bool isUltra = (platform != null && platform.FormFactor == ChassisFormFactor.Ultraportable);
 
-                if (isUltra)
+                if (isUltra || legacyGpu || (effectiveYear > 0 && effectiveYear < 2019))
                 {
-                    tweak.HardwareConditionBadge = isPt ? "Auto (Ultraportátil)" : "Auto (Ultraportable)";
+                    tweak.HardwareConditionBadge = "";
+                    tweak.ShowConditionNoteOnlyWhenChecked = false;
                     tweak.HardwareConditionReason = isPt
-                        ? "Perfil Ultraportátil: transparência desativada automaticamente para reduzir uso de GPU/bateria."
-                        : "Ultraportable profile: transparency automatically disabled to reduce GPU/battery usage.";
-                    return true;
-                }
-                if (legacyGpu)
-                {
-                    tweak.HardwareConditionBadge = isPt ? "Auto (iGPU Legada)" : "Auto (Legacy iGPU)";
-                    tweak.HardwareConditionReason = isPt
-                        ? "iGPU legada/problemática detectada (HD 2000/2500/3000, GMA ou nForce): transparência desativada automaticamente."
-                        : "Legacy/problematic iGPU detected (HD 2000/2500/3000, GMA, or nForce): transparency automatically disabled.";
-                    return true;
-                }
-                if (effectiveYear > 0 && effectiveYear < 2019)
-                {
-                    tweak.HardwareConditionBadge = "Auto (< 2019)";
-                    tweak.HardwareConditionReason = string.Format(
-                        isPt ? "Hardware anterior a 2019 (ano base: {0}): transparência desativada automaticamente." : "Pre-2019 hardware (base year: {0}): transparency automatically disabled.",
-                        effectiveYear);
+                        ? "Recomenda-se desabilitar efeitos de transparência para melhor desempenho da interface do usuário."
+                        : "Recommended to disable transparency effects for better UI performance.";
                     return true;
                 }
 
                 tweak.ForceUncheckedByCondition = true;
-                tweak.HardwareConditionBadge = isPt ? "Mantida (>= 2019)" : "Kept On (>= 2019)";
-                tweak.HardwareConditionReason = effectiveYear > 0
-                    ? string.Format(isPt ? "CPU/BIOS de {0} (>= 2019) sem iGPU problemática: transparência mantida ativa por padrão (opcional)." : "CPU/BIOS from {0} (>= 2019) with no problematic iGPU: transparency kept enabled by default (manual opt-in).", effectiveYear)
-                    : (isPt ? "Hardware moderno (>= 2019): transparência mantida ativa por padrão (opcional)." : "Modern hardware (>= 2019): transparency kept enabled by default (manual opt-in).");
+                tweak.HardwareConditionBadge = "";
+                if (effectiveYear == 0)
+                {
+                    tweak.ShowConditionNoteOnlyWhenChecked = false;
+                    tweak.HardwareConditionReason = isPt
+                        ? "Não foi possível detectar o hardware gráfico com precisão. Recomenda-se avaliar desabilitar os efeitos de transparência para melhor desempenho da interface."
+                        : "Could not accurately detect graphics hardware. Consider disabling transparency effects for better UI performance.";
+                }
+                else
+                {
+                    tweak.ShowConditionNoteOnlyWhenChecked = true;
+                    tweak.HardwareConditionReason = isPt
+                        ? "Seu hardware suporta transparência sem perda perceptível de desempenho. Desabilitar é opcional."
+                        : "Your hardware supports transparency without noticeable performance loss. Disabling is optional.";
+                }
                 return true;
             }
 
@@ -516,9 +517,9 @@ namespace OptiAssist.Debloater
                 if (!hasSse42)
                 {
                     blockReason = isPt
-                        ? "CPU sem conjunto de instruções SSE4.2 — CompactOS bloqueado para evitar sobrecarga severa de CPU."
-                        : "CPU lacks SSE4.2 instruction set — CompactOS blocked to prevent severe CPU overhead.";
-                    tweak.HardwareConditionBadge = isPt ? "Sem SSE4.2" : "No SSE4.2";
+                        ? "Não recomendado para este processador (pode causar lentidão)."
+                        : "Not recommended for this processor (may cause slowdowns).";
+                    tweak.HardwareConditionBadge = "";
                     tweak.HardwareConditionReason = blockReason;
                     return false;
                 }
@@ -527,36 +528,38 @@ namespace OptiAssist.Debloater
                 if (freeGb >= 15.0)
                 {
                     tweak.ForceUncheckedByCondition = true;
-                    tweak.HardwareConditionBadge = string.Format(isPt ? "Livre: {0:F1} GB (>=15 GB)" : "Free: {0:F1} GB (>=15 GB)", freeGb);
-                    tweak.HardwareConditionReason = string.Format(
-                        isPt ? "CompactOS recomendado apenas com < 15 GB livres e SSE4.2 (atual: {0:F1} GB livres). Opcional com confirmação." : "CompactOS recommended only when < 15 GB free space with SSE4.2 (current: {0:F1} GB free). Manual opt-in with confirmation.",
-                        freeGb);
+                    tweak.HardwareConditionBadge = "";
+                    tweak.ShowConditionNoteOnlyWhenChecked = true;
+                    tweak.HardwareConditionReason = isPt
+                        ? "Seu disco já possui espaço livre suficiente. A compactação é opcional e indicada apenas para economizar armazenamento."
+                        : "Your drive already has sufficient free space. Compression is optional and mainly indicated to save storage.";
                     return true;
                 }
 
-                tweak.HardwareConditionBadge = string.Format(isPt ? "Elegível ({0:F1} GB livres)" : "Eligible ({0:F1} GB free)", freeGb);
-                tweak.HardwareConditionReason = string.Format(
-                    isPt ? "CPU possui SSE4.2 e apenas {0:F1} GB livres na unidade do sistema (< 15 GB). Requer confirmação." : "CPU has SSE4.2 and only {0:F1} GB free on system drive (< 15 GB). Requires confirmation.",
-                    freeGb);
+                tweak.HardwareConditionBadge = "";
+                tweak.ShowConditionNoteOnlyWhenChecked = false;
+                tweak.HardwareConditionReason = isPt
+                    ? "Recomenda-se compactar a instalação do Windows para liberar espaço em disco."
+                    : "Recommended to compact the Windows installation to free up disk space.";
                 return true;
             }
 
             if (cond == "no_ir_camera")
             {
                 bool hasIr = HasIrCameraDevice(platform);
+                tweak.HardwareConditionBadge = "";
+                tweak.ShowConditionNoteOnlyWhenChecked = true;
                 if (hasIr)
                 {
                     tweak.ForceUncheckedByCondition = true;
-                    tweak.HardwareConditionBadge = isPt ? "Câmera IR Detectada" : "IR Camera Detected";
                     tweak.HardwareConditionReason = isPt
-                        ? "Câmera infravermelha (Windows Hello) detectada — mantido desmarcado por padrão (opcional)."
-                        : "Infrared camera (Windows Hello) detected — kept unchecked by default (manual opt-in).";
+                        ? "Câmera compatível com reconhecimento facial detectada. Remover este recurso desativará o login facial do Windows Hello."
+                        : "Facial recognition camera detected. Removing this feature will disable Windows Hello face sign-in.";
                     return true;
                 }
-                tweak.HardwareConditionBadge = isPt ? "Sem Câmera IR" : "No IR Camera";
                 tweak.HardwareConditionReason = isPt
-                    ? "Nenhuma câmera IR detectada — seguro remover a capacidade Windows Hello Face."
-                    : "No IR camera detected — safe to remove Windows Hello Face capability.";
+                    ? "Nenhuma câmera infravermelha detectada — seguro remover este recurso."
+                    : "No infrared camera detected — safe to remove this feature.";
                 return true;
             }
 
@@ -569,10 +572,11 @@ namespace OptiAssist.Debloater
                         : "No Logitech peripheral (VID_046D) detected on this computer.";
                     return false;
                 }
-                tweak.HardwareConditionBadge = isPt ? "Hardware Logitech" : "Logitech Hardware";
+                tweak.HardwareConditionBadge = "";
+                tweak.ShowConditionNoteOnlyWhenChecked = true;
                 tweak.HardwareConditionReason = isPt
-                    ? "Dispositivo Logitech detectado — bloqueio do Logitech Download Assistant habilitado."
-                    : "Logitech device detected — blocking Logitech Download Assistant enabled.";
+                    ? "Recomenda-se bloquear o instalador automático da Logitech para evitar processos desnecessários na inicialização."
+                    : "Recommended to block Logitech's auto-installer to avoid unnecessary startup processes.";
                 return true;
             }
 
@@ -595,21 +599,21 @@ namespace OptiAssist.Debloater
             if (cond == "tamper_protection_best_effort")
             {
                 bool tamper = (platform != null && platform.OsFirmware != null && platform.OsFirmware.IsTamperProtectionActive);
+                tweak.HardwareConditionBadge = "";
+                tweak.ShowConditionNoteOnlyWhenChecked = true;
                 if (tamper)
                 {
-                    tweak.HardwareConditionBadge = isPt ? "Proteção contra Adulteração Ativa" : "Tamper Protection Active";
                     tweak.HardwareConditionReason = isPt
-                        ? "Modo melhor esforço: políticas de CPU/varredura (AvgCPULoadFactor=5, LowCpuPriority=1) serão aplicadas; configurações de nuvem exigem ação manual na Segurança do Windows."
-                        : "Best-effort mode: CPU/scan policies (AvgCPULoadFactor=5, LowCpuPriority=1, catch-up) will be applied; cloud/sample settings require manual action in Windows Security.";
+                        ? "A Proteção contra Adulteração do Windows está ativa: apenas ajustes de desempenho serão aplicados automaticamente. Para alterar amostras em nuvem, abra a Segurança do Windows."
+                        : "Windows Tamper Protection is active: only performance adjustments will be applied automatically. To change cloud samples, open Windows Security.";
                     tweak.QuickActionUri = "windowsdefender://threatsettings/";
                     tweak.QuickActionLabel = isPt ? "🛡️ Abrir Defender" : "🛡️ Open Defender";
                 }
                 else
                 {
-                    tweak.HardwareConditionBadge = isPt ? "Proteção contra Adulteração Inativa" : "Tamper Protection Off";
                     tweak.HardwareConditionReason = isPt
-                        ? "Proteção contra Adulteração inativa: todas as políticas do Windows Defender podem ser aplicadas diretamente."
-                        : "Tamper Protection inactive: all Windows Defender policies can be applied directly.";
+                        ? "Todos os ajustes selecionados do Windows Defender serão aplicados automaticamente."
+                        : "All selected Windows Defender adjustments will be applied automatically.";
                 }
                 return true;
             }

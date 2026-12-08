@@ -8,7 +8,7 @@
       "titleKey": "Debloat_PwrHybridPlan_Title",
       "titleFallback": "Create & Activate 'OptiAssist Hybrid' Power Plan",
       "descKey": "Debloat_PwrHybridPlan_Desc",
-      "descFallback": "Clones the Windows Balanced plan (without overwriting it) with DISKIDLE=0, Wi-Fi Max Performance, CPU 5%-100%, AC timeouts (20m screen / never sleep/hibernate) and DC timeouts (10m / 30m / 1h).",
+      "descFallback": "Clones the Windows Balanced plan (without overwriting it) with disk idle disabled, Wi-Fi Max Performance, CPU 5%-100%, AC timeouts (20m screen / never sleep/hibernate), and DC timeouts (10m / 30m / 1h).",
       "risk": "low",
       "appliesTo": {
         "minBuild": 17763,
@@ -130,7 +130,7 @@
       "titleKey": "Debloat_PwrOverlayPerf_Title",
       "titleFallback": "Set Windows Power Mode to Best Performance (AC)",
       "descKey": "Debloat_PwrOverlayPerf_Desc",
-      "descFallback": "Activates the native Best Performance power overlay (ded574b5-45a0-4f42-8737-46345c09c238) while plugged in.",
+      "descFallback": "Activates the native Best Performance power overlay while plugged in.",
       "risk": "low",
       "appliesTo": {
         "minBuild": 17763,
@@ -206,9 +206,9 @@
       "id": "pwr-hibernation-off",
       "category": "power",
       "titleKey": "Debloat_PwrHibernateOff_Title",
-      "titleFallback": "Disable Hibernation (Remove hiberfil.sys)",
+      "titleFallback": "Disable Hibernation",
       "descKey": "Debloat_PwrHibernateOff_Desc",
-      "descFallback": "Runs powercfg /h off on desktops and ultraportables to reclaim gigabytes of SSD/eMMC space and avoid Fast Startup kernel issues. Never enabled on standard/gaming laptops.",
+      "descFallback": "Disables hibernation and Fast Startup to reclaim gigabytes of SSD/eMMC space and avoid Fast Startup kernel issues.",
       "risk": "low",
       "appliesTo": {
         "minBuild": 17763,
@@ -248,9 +248,9 @@
       "id": "pwr-mouse-accel-off",
       "category": "power",
       "titleKey": "Debloat_PwrMouseAccelOff_Title",
-      "titleFallback": "Disable Mouse Acceleration (1:1 Raw Linear Curve)",
+      "titleFallback": "Disable Mouse Acceleration",
       "descKey": "Debloat_PwrMouseAccelOff_Desc",
-      "descFallback": "Sets MouseSpeed=0, MouseThreshold1=0, and MouseThreshold2=0 across active and default users for consistent 1:1 aiming in games.",
+      "descFallback": "Adjusts mouse pointer for consistent 1:1 aiming in games.",
       "risk": "low",
       "appliesTo": {
         "minBuild": 17763,

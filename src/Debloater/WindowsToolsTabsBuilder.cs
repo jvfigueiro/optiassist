@@ -30,7 +30,13 @@ namespace OptiAssist.Debloater
         private bool _userToggledRestorePoint = false;
         private string _selectedProfile = "";
         private string _selectedDebloatCategory = "all";
+        private string _debloatViewMode = "all";
         private string _debloatSearchText = "";
+        private Border _tileDebloatAll;
+        private Border _tileDebloatRecommended;
+        private Border _tileDebloatCaution;
+        private Border _debloatCautionBanner;
+        private TextBlock _txtDebloatCautionBanner;
         private string _lastDebloatSessionId = "";
         private ContentControl _debloaterHost;
         private ContentControl _compatHost;
@@ -485,6 +491,62 @@ namespace OptiAssist.Debloater
             topCard.Child = topCardStack;
             root.Children.Add(topCard);
 
+            // Dashboard-style Summary Tiles (Recommended / Available / Caution)
+            int availCount = 0;
+            int recCount = 0;
+            int cautionCount = 0;
+            for (int cIdx = 0; cIdx < catalogTweaks.Count; cIdx++)
+            {
+                DebloatTweakDefinition ct = catalogTweaks[cIdx];
+                if (ct == null || !ct.IsApplicable) continue;
+                availCount++;
+                if (IsTweakRecommended(ct)) recCount++;
+                if (IsTweakCaution(ct)) cautionCount++;
+            }
+
+            Grid summaryGrid = new Grid() { Margin = new Thickness(0, 0, 0, 10) };
+            summaryGrid.ColumnDefinitions.Add(new ColumnDefinition() { Width = new GridLength(1, GridUnitType.Star) });
+            summaryGrid.ColumnDefinitions.Add(new ColumnDefinition() { Width = new GridLength(10) });
+            summaryGrid.ColumnDefinitions.Add(new ColumnDefinition() { Width = new GridLength(1, GridUnitType.Star) });
+            summaryGrid.ColumnDefinitions.Add(new ColumnDefinition() { Width = new GridLength(10) });
+            summaryGrid.ColumnDefinitions.Add(new ColumnDefinition() { Width = new GridLength(1, GridUnitType.Star) });
+
+            _tileDebloatRecommended = CreateDebloatSummaryTile("✨ " + T("Debloater_View_Recommended", "Recommended"), recCount.ToString(), "recommended", "BrushAccent");
+            Grid.SetColumn(_tileDebloatRecommended, 0);
+            summaryGrid.Children.Add(_tileDebloatRecommended);
+
+            _tileDebloatAll = CreateDebloatSummaryTile("📦 " + T("Debloater_View_Available", "Available"), availCount.ToString(), "all", "BrushTextPrimary");
+            Grid.SetColumn(_tileDebloatAll, 2);
+            summaryGrid.Children.Add(_tileDebloatAll);
+
+            _tileDebloatCaution = CreateDebloatSummaryTile("⚠️ " + T("Debloater_View_Caution", "Caution / General Use"), cautionCount.ToString(), "caution", "BrushWarning");
+            Grid.SetColumn(_tileDebloatCaution, 4);
+            summaryGrid.Children.Add(_tileDebloatCaution);
+
+            root.Children.Add(summaryGrid);
+            UpdateDebloatSummaryTileStyles();
+
+            _debloatCautionBanner = new Border()
+            {
+                CornerRadius = new CornerRadius(6),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(12, 8, 12, 8),
+                Margin = new Thickness(0, 0, 0, 10),
+                Visibility = Visibility.Collapsed
+            };
+            _debloatCautionBanner.Background = new SolidColorBrush(Color.FromArgb(24, 245, 158, 11));
+            _debloatCautionBanner.BorderBrush = new SolidColorBrush(Color.FromArgb(120, 245, 158, 11));
+            _txtDebloatCautionBanner = new TextBlock()
+            {
+                Text = T("Debloater_Caution_Banner", "⚠️ Caution: Selected items include optimizations that may affect general-purpose features (such as printing, Windows Search, or legacy app display). Review before applying."),
+                FontSize = 11.5,
+                FontWeight = FontWeights.SemiBold,
+                TextWrapping = TextWrapping.Wrap
+            };
+            _txtDebloatCautionBanner.SetResourceReference(TextBlock.ForegroundProperty, "BrushWarning");
+            _debloatCautionBanner.Child = _txtDebloatCautionBanner;
+            root.Children.Add(_debloatCautionBanner);
+
             _debloatProgressOverlay = new Border()
             {
                 CornerRadius = new CornerRadius(8),
@@ -624,12 +686,38 @@ namespace OptiAssist.Debloater
                     TextBlock hwNote = new TextBlock()
                     {
                         Text = "ℹ️ " + tweak.HardwareConditionReason,
-                        FontSize = 10,
+                        FontSize = 10.5,
                         Margin = new Thickness(0, 3, 0, 0),
-                        TextWrapping = TextWrapping.Wrap
+                        TextWrapping = TextWrapping.Wrap,
+                        Visibility = tweak.ShowConditionNoteOnlyWhenChecked ? Visibility.Collapsed : Visibility.Visible
                     };
                     hwNote.SetResourceReference(TextBlock.ForegroundProperty, tweak.ForceUncheckedByCondition ? "BrushWarning" : "BrushAccent");
                     textCol.Children.Add(hwNote);
+
+                    if (tweak.ShowConditionNoteOnlyWhenChecked)
+                    {
+                        TextBlock capturedHwNote = hwNote;
+                        chk.Checked += (s, e) => { capturedHwNote.Visibility = Visibility.Visible; };
+                        chk.Unchecked += (s, e) => { capturedHwNote.Visibility = Visibility.Collapsed; };
+                    }
+                }
+
+                if (tweak.warnings != null && tweak.warnings.Count > 0)
+                {
+                    TextBlock warnNote = new TextBlock()
+                    {
+                        Text = "⚠️ " + string.Join(" ", tweak.warnings.ToArray()),
+                        FontSize = 10.5,
+                        Margin = new Thickness(0, 3, 0, 0),
+                        TextWrapping = TextWrapping.Wrap,
+                        Visibility = Visibility.Collapsed
+                    };
+                    warnNote.SetResourceReference(TextBlock.ForegroundProperty, "BrushWarning");
+                    textCol.Children.Add(warnNote);
+
+                    TextBlock capturedWarnNote = warnNote;
+                    chk.Checked += (s, e) => { capturedWarnNote.Visibility = Visibility.Visible; };
+                    chk.Unchecked += (s, e) => { capturedWarnNote.Visibility = Visibility.Collapsed; };
                 }
 
                 Grid.SetColumn(textCol, 1);
@@ -799,6 +887,15 @@ namespace OptiAssist.Debloater
                 if (card == null || tweak == null) continue;
 
                 bool catOk = (cat == "all" || string.Equals(tweak.category ?? "", cat, StringComparison.OrdinalIgnoreCase));
+                bool viewOk = true;
+                if (string.Equals(_debloatViewMode, "recommended", StringComparison.OrdinalIgnoreCase))
+                {
+                    viewOk = IsTweakRecommended(tweak);
+                }
+                else if (string.Equals(_debloatViewMode, "caution", StringComparison.OrdinalIgnoreCase))
+                {
+                    viewOk = IsTweakCaution(tweak);
+                }
                 bool searchOk = true;
                 if (!string.IsNullOrEmpty(query))
                 {
@@ -810,7 +907,86 @@ namespace OptiAssist.Debloater
                                 (tweak.category != null && tweak.category.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0));
                 }
 
-                card.Visibility = (catOk && searchOk) ? Visibility.Visible : Visibility.Collapsed;
+                card.Visibility = (catOk && viewOk && searchOk) ? Visibility.Visible : Visibility.Collapsed;
+            }
+        }
+
+        private bool IsTweakRecommended(DebloatTweakDefinition tweak)
+        {
+            if (tweak == null || tweak.profiles == null || tweak.ForceUncheckedByCondition) return false;
+            string profileKey = string.IsNullOrEmpty(_selectedProfile) ? "hybrid" : _selectedProfile;
+            string mode = tweak.profiles.GetModeForProfile(profileKey);
+            return string.Equals(mode, "on", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private bool IsTweakCaution(DebloatTweakDefinition tweak)
+        {
+            if (tweak == null) return false;
+            if (tweak.warnings != null && tweak.warnings.Count > 0) return true;
+            string r = (tweak.risk ?? "low").Trim().ToLowerInvariant();
+            return (r == "medium" || r == "high" || r == "irreversible");
+        }
+
+        private Border CreateDebloatSummaryTile(string label, string countText, string viewMode, string valueColorKey)
+        {
+            Border tile = new Border()
+            {
+                CornerRadius = new CornerRadius(8),
+                BorderThickness = new Thickness(1.5),
+                Padding = new Thickness(12, 8, 12, 8),
+                Cursor = Cursors.Hand
+            };
+            tile.SetResourceReference(Border.BackgroundProperty, "BrushBgCard");
+            tile.SetResourceReference(Border.BorderBrushProperty, "BrushBorderCard");
+
+            StackPanel sp = new StackPanel();
+            TextBlock lbl = new TextBlock()
+            {
+                Text = label,
+                FontSize = 11,
+                FontWeight = FontWeights.SemiBold
+            };
+            lbl.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
+
+            TextBlock val = new TextBlock()
+            {
+                Text = countText,
+                FontSize = 18,
+                FontWeight = FontWeights.Bold,
+                Margin = new Thickness(0, 2, 0, 0)
+            };
+            val.SetResourceReference(TextBlock.ForegroundProperty, valueColorKey);
+
+            sp.Children.Add(lbl);
+            sp.Children.Add(val);
+            tile.Child = sp;
+
+            string capturedMode = viewMode;
+            tile.MouseLeftButtonUp += (s, e) =>
+            {
+                _debloatViewMode = string.Equals(_debloatViewMode, capturedMode, StringComparison.OrdinalIgnoreCase) ? "all" : capturedMode;
+                UpdateDebloatSummaryTileStyles();
+                ApplyDebloatFilters();
+            };
+            return tile;
+        }
+
+        private void UpdateDebloatSummaryTileStyles()
+        {
+            if (_tileDebloatRecommended != null)
+            {
+                _tileDebloatRecommended.SetResourceReference(Border.BorderBrushProperty,
+                    string.Equals(_debloatViewMode, "recommended", StringComparison.OrdinalIgnoreCase) ? "BrushAccent" : "BrushBorderCard");
+            }
+            if (_tileDebloatAll != null)
+            {
+                _tileDebloatAll.SetResourceReference(Border.BorderBrushProperty,
+                    string.Equals(_debloatViewMode, "all", StringComparison.OrdinalIgnoreCase) ? "BrushAccent" : "BrushBorderCard");
+            }
+            if (_tileDebloatCaution != null)
+            {
+                _tileDebloatCaution.SetResourceReference(Border.BorderBrushProperty,
+                    string.Equals(_debloatViewMode, "caution", StringComparison.OrdinalIgnoreCase) ? "BrushWarning" : "BrushBorderCard");
             }
         }
 
@@ -837,6 +1013,23 @@ namespace OptiAssist.Debloater
             _txtDebloatRiskCounter.Text = string.Format(
                 T("Debloater_RiskCounter_Fmt", "Selected: {0}  (Low: {1} | Med: {2} | High: {3})"),
                 total, low, med, high);
+
+            if (_debloatCautionBanner != null)
+            {
+                bool hasSelectedWarnings = false;
+                for (int i = 0; i < _debloatChecks.Count; i++)
+                {
+                    if (_debloatChecks[i].Key.IsChecked == true &&
+                        _debloatChecks[i].Value != null &&
+                        _debloatChecks[i].Value.warnings != null &&
+                        _debloatChecks[i].Value.warnings.Count > 0)
+                    {
+                        hasSelectedWarnings = true;
+                        break;
+                    }
+                }
+                _debloatCautionBanner.Visibility = hasSelectedWarnings ? Visibility.Visible : Visibility.Collapsed;
+            }
 
             if (_chkDebloatRestorePoint != null && !_userToggledRestorePoint)
             {
