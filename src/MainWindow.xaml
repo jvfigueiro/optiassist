@@ -942,7 +942,8 @@
                         </Border>
 
                         <!-- Section: Application Customization (Colors and Accents) -->
-                        <Border Background="{DynamicResource BrushBgCard}"
+                        <Border x:Name="cardSettingsPersonalize"
+                                Background="{DynamicResource BrushBgCard}"
                                 BorderBrush="{DynamicResource BrushBorderCard}"
                                 BorderThickness="1"
                                 CornerRadius="6"
@@ -1070,7 +1071,8 @@
                         </Border>
 
                         <!-- Section: Modular Add-ons & Plugins Management -->
-                        <Border Background="{DynamicResource BrushBgCard}"
+                        <Border x:Name="cardSettingsAddons"
+                                Background="{DynamicResource BrushBgCard}"
                                 BorderBrush="{DynamicResource BrushBorderCard}"
                                 BorderThickness="1"
                                 CornerRadius="6"

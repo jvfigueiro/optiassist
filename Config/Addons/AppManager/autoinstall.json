@@ -23,7 +23,7 @@
   {
     "Name": "WinRAR",
     "PreSelected": false,
-    "InstallType": "Local",
+    "InstallType": "Winget",
     "WingetId": "RARLab.WinRAR",
     "SilentArgs": "/s"
   },
@@ -37,30 +37,36 @@
   {
     "Name": "VLC Media Player",
     "PreSelected": false,
-    "InstallType": "Local",
+    "InstallType": "Winget",
     "WingetId": "VideoLAN.VLC",
     "SilentArgs": "/S"
   },
   {
     "Name": "Adobe Acrobat Reader",
     "PreSelected": false,
-    "InstallType": "Local",
+    "InstallType": "Winget",
     "WingetId": "Adobe.Acrobat.Reader.64-bit",
     "SilentArgs": "/sAll /rs /msi EULA_ACCEPT=YES"
   },
   {
     "Name": "AnyDesk",
     "PreSelected": false,
-    "InstallType": "Local",
+    "InstallType": "Winget",
     "WingetId": "AnyDeskSoftwareGmbH.AnyDesk",
     "SilentArgs": "--install \"C:\\Program Files (x86)\\AnyDesk\" --silent"
   },
   {
     "Name": "Mozilla Firefox",
     "PreSelected": false,
-    "InstallType": "Local",
+    "InstallType": "Winget",
     "WingetId": "Mozilla.Firefox",
     "SilentArgs": "-ms"
+  },
+  {
+    "Name": "Notepad++",
+    "PreSelected": false,
+    "InstallType": "Winget",
+    "WingetId": "Notepad++.Notepad++",
+    "SilentArgs": "/S"
   }
 ]
-

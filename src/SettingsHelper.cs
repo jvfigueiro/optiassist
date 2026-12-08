@@ -30,7 +30,7 @@ namespace OptiAssist
         {
             CustomerName = "OptiAssist";
             ContactInfo = "https://github.com/jvfigueiro/optiassist";
-            Language = "en-US";
+            Language = "auto";
             ReportSavePath = @"C:\MaintenanceReport.txt";
             AutoRefreshHardware = true;
             EnableWingetFallback = true;

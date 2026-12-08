@@ -9,6 +9,7 @@ namespace OptiAssist
     public class StartupArguments
     {
         public bool Portable { get; set; }
+        public bool PowerShellMode { get; set; }
         public bool Uninstall { get; set; }
         public bool Help { get; set; }
         public string LanguageOverride { get; set; }
@@ -35,6 +36,11 @@ namespace OptiAssist
                 string lower = raw.ToLowerInvariant();
                 if (lower == "--portable" || lower == "-portable" || lower == "/portable" || lower == "-p")
                 {
+                    parsed.Portable = true;
+                }
+                else if (lower == "--ps" || lower == "-ps" || lower == "/ps" || lower == "--bootstrapper")
+                {
+                    parsed.PowerShellMode = true;
                     parsed.Portable = true;
                 }
                 else if (lower == "--uninstall" || lower == "-uninstall" || lower == "/uninstall")
@@ -135,6 +141,7 @@ namespace OptiAssist
                 string helpText =
                     "OptiAssist Command-Line Arguments:\n\n" +
                     "  --portable          Launch directly in Portable Mode (skips first-run installer wizard)\n" +
+                    "  --ps                PowerShell bootstrapper mode (implies --portable, hides local folders, shows BETA)\n" +
                     "  --lang <code>       Override session UI language (e.g. en-US, pt-BR)\n" +
                     "  --dark | --light    Override session visual theme\n" +
                     "  --tab <name>        Open a specific section on startup (dashboard, tools, security, compat, optiboost, toolbox, cleaner, apps, startup, pcassist, report)\n" +
@@ -152,7 +159,7 @@ namespace OptiAssist
                     AppSettings settings = SettingsHelper.Load();
                     string lang = !string.IsNullOrEmpty(CurrentStartupArgs.LanguageOverride)
                         ? CurrentStartupArgs.LanguageOverride
-                        : (settings != null && !string.IsNullOrEmpty(settings.Language) ? settings.Language : "en-US");
+                        : LocalizationHelper.ResolveEffectiveLanguage(settings != null ? settings.Language : "auto");
                     LocalizationHelper.LoadLanguage(lang);
                 }
                 catch { }
@@ -203,7 +210,7 @@ namespace OptiAssist
                     AppSettings settings = SettingsHelper.Load();
                     string lang = !string.IsNullOrEmpty(CurrentStartupArgs.LanguageOverride)
                         ? CurrentStartupArgs.LanguageOverride
-                        : (settings != null && !string.IsNullOrEmpty(settings.Language) ? settings.Language : "en-US");
+                        : LocalizationHelper.ResolveEffectiveLanguage(settings != null ? settings.Language : "auto");
                     LocalizationHelper.LoadLanguage(lang);
                 }
                 catch { }

@@ -22,6 +22,7 @@ namespace OptiAssist
         PlatformInfo Platform { get; }
         PlatformDiagnosticSnapshot PlatformDiagnostic { get; }
         bool IsPortableMode { get; }
+        bool IsPowerShellMode { get; }
         void SaveSettings();
         void OpenLogWindow();
     }

@@ -175,7 +175,7 @@ try {
     }
 
     Write-Host '  Launching OptiAssist' -ForegroundColor Green
-    Start-Process -FilePath $ExePath -ArgumentList '--portable' -WorkingDirectory $WorkDir -Verb RunAs -Wait
+    Start-Process -FilePath $ExePath -ArgumentList '--portable', '--ps' -WorkingDirectory $WorkDir -Verb RunAs -Wait
 }
 finally {
     if (Test-Path -LiteralPath $WorkDir) {

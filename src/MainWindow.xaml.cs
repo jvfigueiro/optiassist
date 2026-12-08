@@ -163,8 +163,8 @@ namespace OptiAssist
                 string configDir = Path.Combine(baseDir, "Config");
                 if (!Directory.Exists(configDir)) Directory.CreateDirectory(configDir);
 
-                // In Portable Mode (not installed on PC), automatically ensure Installers & Maintenance exist
-                if (IsPortableMode)
+                // In Portable Mode (not installed on PC and not running ephemerally from PowerShell), automatically ensure Installers & Maintenance exist
+                if (IsPortableMode && !IsPowerShellMode)
                 {
                     string instDir = Path.Combine(baseDir, "Installers");
                     string maintDir = Path.Combine(baseDir, "Maintenance");
@@ -649,8 +649,8 @@ namespace OptiAssist
                 this.Topmost = _settings.AlwaysOnTop;
 
                 string currentLang = (App.CurrentStartupArgs != null && !string.IsNullOrEmpty(App.CurrentStartupArgs.LanguageOverride))
-                    ? App.CurrentStartupArgs.LanguageOverride
-                    : (string.IsNullOrEmpty(_settings.Language) ? "en-US" : _settings.Language);
+                    ? LocalizationHelper.ResolveEffectiveLanguage(App.CurrentStartupArgs.LanguageOverride)
+                    : LocalizationHelper.ResolveEffectiveLanguage(_settings.Language);
                 ApplyLanguage(currentLang);
 
                 UpdateServiceProviderUI();
@@ -3092,12 +3092,16 @@ namespace OptiAssist
                         continue;
                     }
 
-                    // Hide portable-only shortcuts (Run Post-Install, Maintenance folder, Installers folder) when installed on PC
+                    // Hide portable-only shortcuts (Run Post-Install, Maintenance folder, Installers folder) when installed on PC,
+                    // and always hide Maintenance/Installers folders when launched via PowerShell bootstrapper
                     if (string.Equals(item.TargetType, "Section", StringComparison.OrdinalIgnoreCase) &&
-                        !IsPortableMode &&
-                        (string.Equals(item.TargetValue, "post-install-run", StringComparison.OrdinalIgnoreCase) ||
-                         string.Equals(item.TargetValue, "maintenance-folder", StringComparison.OrdinalIgnoreCase) ||
-                         string.Equals(item.TargetValue, "installers-folder", StringComparison.OrdinalIgnoreCase)))
+                        ((!IsPortableMode &&
+                          (string.Equals(item.TargetValue, "post-install-run", StringComparison.OrdinalIgnoreCase) ||
+                           string.Equals(item.TargetValue, "maintenance-folder", StringComparison.OrdinalIgnoreCase) ||
+                           string.Equals(item.TargetValue, "installers-folder", StringComparison.OrdinalIgnoreCase))) ||
+                         (IsPowerShellMode &&
+                          (string.Equals(item.TargetValue, "maintenance-folder", StringComparison.OrdinalIgnoreCase) ||
+                           string.Equals(item.TargetValue, "installers-folder", StringComparison.OrdinalIgnoreCase)))))
                     {
                         continue;
                     }
@@ -3572,6 +3576,12 @@ namespace OptiAssist
             };
             foreach (string sid in sectionIds)
             {
+                if (IsPowerShellMode &&
+                    (string.Equals(sid, "maintenance-folder", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(sid, "installers-folder", StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
                 string ic;
                 string name = GetSectionDisplayLabel(sid, out ic);
                 ComboBoxItem cbi = new ComboBoxItem
@@ -4419,7 +4429,16 @@ namespace OptiAssist
             {
                 btnOpenMaintenanceFolderTool.Content = LocalizationHelper.Get("Btn_OpenMaintenanceFolder", "📁 Maintenance Tools");
                 btnOpenMaintenanceFolderTool.ToolTip = LocalizationHelper.Get("Tooltip_OpenMaintenanceFolder", "Access local Maintenance folder containing portable tools");
-                btnOpenMaintenanceFolderTool.Visibility = IsPortableMode ? Visibility.Visible : Visibility.Collapsed;
+                btnOpenMaintenanceFolderTool.Visibility = (IsPortableMode && !IsPowerShellMode) ? Visibility.Visible : Visibility.Collapsed;
+            }
+
+            if (cardSettingsPersonalize != null)
+            {
+                cardSettingsPersonalize.Visibility = IsPowerShellMode ? Visibility.Collapsed : Visibility.Visible;
+            }
+            if (cardSettingsAddons != null)
+            {
+                cardSettingsAddons.Visibility = IsPowerShellMode ? Visibility.Collapsed : Visibility.Visible;
             }
 
             // 5.5. Add-ons & Modular Plugins Management (in Settings + Dynamic Sidebar Modules)
@@ -4557,7 +4576,13 @@ namespace OptiAssist
             }
             if (txtSidebarVersion != null)
             {
-                txtSidebarVersion.Text = GitHubUpdateChecker.GetCurrentVersion();
+                string ver = GitHubUpdateChecker.GetCurrentVersion();
+                txtSidebarVersion.Text = IsPowerShellMode ? (ver + " BETA") : ver;
+            }
+            if (txtAboutVersion != null)
+            {
+                string ver = GitHubUpdateChecker.GetCurrentVersion();
+                txtAboutVersion.Text = IsPowerShellMode ? ("OptiAssist v" + ver + " BETA") : ("OptiAssist v" + ver);
             }
             if (txtAboutAddonsTitle != null) txtAboutAddonsTitle.Text = LocalizationHelper.Get("About_Addons_Title", "🧩 About Installed Modules & Plugins");
             if (txtAboutAddonsSubtitle != null) txtAboutAddonsSubtitle.Text = LocalizationHelper.Get("About_Addons_Subtitle", "Quick summary and AssemblyInfo metadata of all modular add-ons integrated into OptiAssist:");
@@ -5128,6 +5153,7 @@ namespace OptiAssist
         private bool _isDarkMode = false;
         public bool IsDarkMode { get { return _isDarkMode; } }
         public bool IsPortableMode { get { return AppDeploymentHelper.IsPortableMode(); } }
+        public bool IsPowerShellMode { get { return App.CurrentStartupArgs != null && App.CurrentStartupArgs.PowerShellMode; } }
 
         public void ApplyTheme(bool isDark)
         {
@@ -5300,7 +5326,7 @@ namespace OptiAssist
                     }
                     if (txtSidebarVersion != null)
                     {
-                        txtSidebarVersion.Text = curVer;
+                        txtSidebarVersion.Text = IsPowerShellMode ? (curVer + " BETA") : curVer;
                     }
 
                     if (res.Success)

@@ -262,17 +262,17 @@ namespace OptiAssist.Addons.AppManager
         {
             List<InstallAppItem> list = new List<InstallAppItem>();
 
-            // Default application catalog entries (Essentials pre-selected via Winget: 7-Zip, Google Chrome, Microsoft Office)
+            // Default application catalog entries (all pre-configured for Winget; Local installers remain fully supported)
             list.Add(new InstallAppItem("7-Zip", true, "Winget", "7zip.7zip", "/S"));
             list.Add(new InstallAppItem("Google Chrome", true, "Winget", "Google.Chrome", "/silent /install"));
             list.Add(new InstallAppItem("Microsoft Office", true, "Winget", "Microsoft.Office", "/configure configuration.xml"));
-            list.Add(new InstallAppItem("WinRAR", false, "Local", "RARLab.WinRAR", "/s"));
+            list.Add(new InstallAppItem("WinRAR", false, "Winget", "RARLab.WinRAR", "/s"));
             list.Add(new InstallAppItem("NanaZip", false, "Winget", "M2Team.NanaZip", ""));
-            list.Add(new InstallAppItem("VLC Media Player", false, "Local", "VideoLAN.VLC", "/S"));
-            list.Add(new InstallAppItem("Adobe Acrobat Reader", false, "Local", "Adobe.Acrobat.Reader.64-bit", "/sAll /rs /msi EULA_ACCEPT=YES"));
-            list.Add(new InstallAppItem("AnyDesk", false, "Local", "AnyDeskSoftwareGmbH.AnyDesk", "--install \"C:\\Program Files (x86)\\AnyDesk\" --silent"));
-            list.Add(new InstallAppItem("Mozilla Firefox", false, "Local", "Mozilla.Firefox", "-ms"));
-            list.Add(new InstallAppItem("Notepad++", false, "Local", "Notepad++.Notepad++", "/S"));
+            list.Add(new InstallAppItem("VLC Media Player", false, "Winget", "VideoLAN.VLC", "/S"));
+            list.Add(new InstallAppItem("Adobe Acrobat Reader", false, "Winget", "Adobe.Acrobat.Reader.64-bit", "/sAll /rs /msi EULA_ACCEPT=YES"));
+            list.Add(new InstallAppItem("AnyDesk", false, "Winget", "AnyDeskSoftwareGmbH.AnyDesk", "--install \"C:\\Program Files (x86)\\AnyDesk\" --silent"));
+            list.Add(new InstallAppItem("Mozilla Firefox", false, "Winget", "Mozilla.Firefox", "-ms"));
+            list.Add(new InstallAppItem("Notepad++", false, "Winget", "Notepad++.Notepad++", "/S"));
 
             return list;
         }

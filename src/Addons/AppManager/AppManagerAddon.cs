@@ -952,7 +952,7 @@ namespace OptiAssist.Addons.AppManager
             _btnOpenPostInstallFolder = new Button()
             {
                 Content = T("Btn_OpenPostInstallFolder", "📂 Installers Folder"),
-                Visibility = ((_host != null) ? _host.IsPortableMode : !IsRunningFromInstalledLocation()) ? Visibility.Visible : Visibility.Collapsed
+                Visibility = (((_host != null) ? (_host.IsPortableMode && !_host.IsPowerShellMode) : !IsRunningFromInstalledLocation())) ? Visibility.Visible : Visibility.Collapsed
             };
             _btnOpenPostInstallFolder.SetResourceReference(Button.StyleProperty, "BtnDefault");
             _btnOpenPostInstallFolder.Click += (s, e) => InstallerHelper.OpenPostInstallFolder();

@@ -563,6 +563,15 @@ namespace OptiAssist.Tests
             Assert(parsedRel.LatestVersion == "1.2.S8" && parsedRel.AssetName == "OptiAssist-v1.2.S8.7z",
                 "GitHubUpdateChecker.ParseReleaseJson extracts tag_name and .7z asset");
 
+            StartupArguments psArgs = StartupArguments.Parse(new string[] { "--portable", "--ps" });
+            Assert(psArgs.Portable && psArgs.PowerShellMode, "StartupArguments.Parse parses --ps and sets Portable + PowerShellMode");
+
+            string resolvedEn = LocalizationHelper.ResolveEffectiveLanguage("fr-FR");
+            Assert(resolvedEn == "en-US", "LocalizationHelper.ResolveEffectiveLanguage falls back to en-US for unsupported culture");
+
+            string detectedOs = LocalizationHelper.ResolveEffectiveLanguage("auto");
+            Assert(!string.IsNullOrEmpty(detectedOs), "LocalizationHelper.ResolveEffectiveLanguage('auto') resolves OS language: " + detectedOs);
+
             Console.WriteLine();
         }
 

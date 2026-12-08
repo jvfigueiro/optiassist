@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text;
+using System.Globalization;
 using System.Collections.Generic;
 
 namespace OptiAssist
@@ -160,9 +161,75 @@ namespace OptiAssist
             return "";
         }
 
+        public static string DetectSystemLanguage()
+        {
+            try
+            {
+                string[] candidates = new string[]
+                {
+                    CultureInfo.CurrentUICulture != null ? CultureInfo.CurrentUICulture.Name : "",
+                    CultureInfo.InstalledUICulture != null ? CultureInfo.InstalledUICulture.Name : ""
+                };
+
+                List<string> available = GetAvailableLanguages();
+
+                for (int i = 0; i < candidates.Length; i++)
+                {
+                    string cand = (candidates[i] ?? "").Trim();
+                    if (string.IsNullOrEmpty(cand)) continue;
+
+                    // 1. Exact culture match (e.g. pt-BR -> pt-BR)
+                    for (int j = 0; j < available.Count; j++)
+                    {
+                        if (string.Equals(available[j], cand, StringComparison.OrdinalIgnoreCase))
+                        {
+                            return available[j];
+                        }
+                    }
+
+                    // 2. Neutral/parent language match (e.g. pt-PT or pt -> pt-BR)
+                    int dash = cand.IndexOf('-');
+                    string twoLetter = (dash > 0 ? cand.Substring(0, dash) : cand).Trim();
+                    if (!string.IsNullOrEmpty(twoLetter))
+                    {
+                        for (int j = 0; j < available.Count; j++)
+                        {
+                            string av = available[j] ?? "";
+                            if (av.StartsWith(twoLetter + "-", StringComparison.OrdinalIgnoreCase) ||
+                                string.Equals(av, twoLetter, StringComparison.OrdinalIgnoreCase))
+                            {
+                                return av;
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            return "en-US";
+        }
+
+        public static string ResolveEffectiveLanguage(string configuredLanguage)
+        {
+            if (string.IsNullOrWhiteSpace(configuredLanguage) ||
+                string.Equals(configuredLanguage.Trim(), "auto", StringComparison.OrdinalIgnoreCase))
+            {
+                return DetectSystemLanguage();
+            }
+
+            string trimmed = configuredLanguage.Trim();
+            string path = GetLanguageFilePath(trimmed);
+            if (File.Exists(path))
+            {
+                return trimmed;
+            }
+
+            return "en-US";
+        }
+
         public static void LoadLanguage(string langCode)
         {
-            if (string.IsNullOrWhiteSpace(langCode)) langCode = "en-US";
+            langCode = ResolveEffectiveLanguage(langCode);
 
             CurrentLanguage = langCode;
             string filePath = GetLanguageFilePath(langCode);
