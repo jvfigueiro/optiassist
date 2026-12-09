@@ -3071,11 +3071,19 @@ namespace OptiAssist
 
             ugCommonTasks.Children.Clear();
 
-            // 1. Render configured custom shortcuts
+            // 1. Render configured custom shortcuts (deduplicated by built-in Section target)
             if (_customShortcuts != null)
             {
+                HashSet<string> renderedSections = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (CustomShortcutItem item in _customShortcuts)
                 {
+                    if (string.Equals(item.TargetType, "Section", StringComparison.OrdinalIgnoreCase) &&
+                        !string.IsNullOrEmpty(item.TargetValue) &&
+                        !renderedSections.Add(item.TargetValue.Trim()))
+                    {
+                        continue;
+                    }
+
                     // Skip install-pc (now in Dashboard header) and toggle-theme (now in Dashboard header)
                     if (string.Equals(item.TargetType, "Section", StringComparison.OrdinalIgnoreCase) &&
                         (string.Equals(item.TargetValue, "toggle-theme", StringComparison.OrdinalIgnoreCase) ||

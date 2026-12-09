@@ -358,24 +358,6 @@ namespace OptiAssist
                 },
                 new CustomShortcutItem
                 {
-                    Id = "default-app-manager",
-                    Title = "App Manager",
-                    Icon = "📦",
-                    TargetType = "Section",
-                    TargetValue = "app-manager",
-                    Arguments = ""
-                },
-                new CustomShortcutItem
-                {
-                    Id = "default-toolbox",
-                    Title = "Toolbox",
-                    Icon = "🧰",
-                    TargetType = "Section",
-                    TargetValue = "toolbox",
-                    Arguments = ""
-                },
-                new CustomShortcutItem
-                {
                     Id = "default-system-cleaner",
                     Title = "System Cleaner",
                     Icon = "🧹",
