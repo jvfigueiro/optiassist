@@ -34,7 +34,7 @@ namespace OptiAssist
             ReportSavePath = @"C:\MaintenanceReport.txt";
             AutoRefreshHardware = true;
             EnableWingetFallback = true;
-            Theme = "Light";
+            Theme = "auto";
             AccentColor = "#0EA5E9";
             ServiceProviderMode = false;
             EnableMaintenanceReport = false;
@@ -57,6 +57,41 @@ namespace OptiAssist
 
     public static class SettingsHelper
     {
+        public static bool ResolveEffectiveTheme(string configuredTheme)
+        {
+            if (!string.IsNullOrWhiteSpace(configuredTheme))
+            {
+                string trimmed = configuredTheme.Trim();
+                if (trimmed.Equals("Dark", StringComparison.OrdinalIgnoreCase)) return true;
+                if (trimmed.Equals("Light", StringComparison.OrdinalIgnoreCase)) return false;
+            }
+            return IsWindowsDarkModeEnabled();
+        }
+
+        public static bool IsWindowsDarkModeEnabled()
+        {
+            try
+            {
+                using (Microsoft.Win32.RegistryKey key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", false))
+                {
+                    if (key != null)
+                    {
+                        object val = key.GetValue("AppsUseLightTheme");
+                        if (val != null)
+                        {
+                            int intVal;
+                            if (int.TryParse(val.ToString(), out intVal))
+                            {
+                                return intVal == 0;
+                            }
+                        }
+                    }
+                }
+            }
+            catch { }
+            return false;
+        }
+
         public static string GetConfigDirectory()
         {
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;

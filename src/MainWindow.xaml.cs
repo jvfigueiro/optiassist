@@ -662,18 +662,11 @@ namespace OptiAssist
                 txtSettingAccentColor.Text = accent;
                 ApplyThemeAccentColor(accent);
 
-                // Load and apply theme (Light is default; CLI --dark/--light overrides for session)
+                // Load and apply theme ('auto' detects Windows app theme; CLI --dark/--light overrides for session)
                 string effectiveTheme = (App.CurrentStartupArgs != null && !string.IsNullOrEmpty(App.CurrentStartupArgs.ThemeOverride))
                     ? App.CurrentStartupArgs.ThemeOverride
                     : _settings.Theme;
-                if (!string.IsNullOrEmpty(effectiveTheme) && effectiveTheme.Equals("Dark", StringComparison.OrdinalIgnoreCase))
-                {
-                    ApplyTheme(true);
-                }
-                else
-                {
-                    ApplyTheme(false);
-                }
+                ApplyTheme(SettingsHelper.ResolveEffectiveTheme(effectiveTheme));
             }
             finally
             {

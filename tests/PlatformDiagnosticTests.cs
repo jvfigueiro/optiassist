@@ -572,6 +572,10 @@ namespace OptiAssist.Tests
             string detectedOs = LocalizationHelper.ResolveEffectiveLanguage("auto");
             Assert(!string.IsNullOrEmpty(detectedOs), "LocalizationHelper.ResolveEffectiveLanguage('auto') resolves OS language: " + detectedOs);
 
+            Assert(SettingsHelper.ResolveEffectiveTheme("Dark") == true, "ResolveEffectiveTheme('Dark') returns true");
+            Assert(SettingsHelper.ResolveEffectiveTheme("Light") == false, "ResolveEffectiveTheme('Light') returns false");
+            Assert(SettingsHelper.ResolveEffectiveTheme("auto") == SettingsHelper.IsWindowsDarkModeEnabled(), "ResolveEffectiveTheme('auto') matches Windows AppsUseLightTheme");
+
             Console.WriteLine();
         }
 

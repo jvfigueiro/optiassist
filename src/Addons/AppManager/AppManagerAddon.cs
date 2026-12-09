@@ -1601,41 +1601,27 @@ namespace OptiAssist.Addons.AppManager
             switch (_wingetStatusState)
             {
                 case WingetStatusState.Initial:
+                    if (_lblWingetUpgradeStatus != null) _lblWingetUpgradeStatus.Visibility = Visibility.Visible;
                     _lblWingetUpgradeStatus.Text = T("Upgrade_Status_Initial", "Click 'Check for Updates' or wait for winget scan...");
                     break;
                 case WingetStatusState.Scanning:
+                    if (_lblWingetUpgradeStatus != null) _lblWingetUpgradeStatus.Visibility = Visibility.Visible;
                     _lblWingetUpgradeStatus.Text = T("Upgrade_Status_Scanning", "Scanning for available updates via winget...");
                     break;
                 case WingetStatusState.UpToDate:
+                    if (_lblWingetUpgradeStatus != null) _lblWingetUpgradeStatus.Visibility = Visibility.Visible;
                     _lblWingetUpgradeStatus.Text = T("Upgrade_Status_UpToDate", "✔️ All installed applications are already up to date!");
                     break;
                 case WingetStatusState.Found:
+                    if (_lblWingetUpgradeStatus != null) _lblWingetUpgradeStatus.Visibility = Visibility.Visible;
                     _lblWingetUpgradeStatus.Text = string.Format(T("Upgrade_Status_Found", "Updates found for {0} application(s):"), _wingetFoundCount);
                     break;
                 case WingetStatusState.Updating:
-                    if (!string.IsNullOrEmpty(_wingetCurrentAppName) && _wingetUpdatingCurrentIndex > 0)
-                    {
-                        _lblWingetUpgradeStatus.Text = string.Format(
-                            T("Upgrade_Status_UpdatingApp", "⏳ Updating ({0}/{1}): {2}... Track progress in Logs."),
-                            _wingetUpdatingCurrentIndex, _wingetUpdatingCount, _wingetCurrentAppName);
-                    }
-                    else
-                    {
-                        _lblWingetUpgradeStatus.Text = string.Format(
-                            T("Upgrade_Status_Updating", "Updating {0} selected application(s)... Track progress in Logs."),
-                            _wingetUpdatingCount);
-                    }
-                    break;
                 case WingetStatusState.UpdatingAll:
-                    if (!string.IsNullOrEmpty(_wingetCurrentAppName))
+                    if (_lblWingetUpgradeStatus != null)
                     {
-                        _lblWingetUpgradeStatus.Text = string.Format(
-                            T("Upgrade_Status_UpdatingAllApp", "⏳ Updating: {0}... Track progress in Logs."),
-                            _wingetCurrentAppName);
-                    }
-                    else
-                    {
-                        _lblWingetUpgradeStatus.Text = T("Upgrade_Status_UpdatingAll", "Running 'winget upgrade --all' in background... Track progress in Logs.");
+                        _lblWingetUpgradeStatus.Text = "";
+                        _lblWingetUpgradeStatus.Visibility = Visibility.Collapsed;
                     }
                     break;
             }
@@ -1718,7 +1704,7 @@ namespace OptiAssist.Addons.AppManager
             if (_btnUpgradeSelected != null) _btnUpgradeSelected.IsEnabled = false;
             if (_btnUpgradeAll != null) _btnUpgradeAll.IsEnabled = false;
             if (_pbWingetScan != null) _pbWingetScan.Visibility = Visibility.Visible;
-            if (_pnlWingetLogsAction != null) _pnlWingetLogsAction.Visibility = Visibility.Visible;
+            if (_pnlWingetLogsAction != null) _pnlWingetLogsAction.Visibility = Visibility.Collapsed;
             _wingetUpdatingCount = selected.Count;
             _wingetUpdatingCurrentIndex = 1;
             _wingetCurrentAppName = !string.IsNullOrWhiteSpace(selected[0].Name) ? selected[0].Name : selected[0].Id;
@@ -1797,7 +1783,7 @@ namespace OptiAssist.Addons.AppManager
             if (_btnUpgradeSelected != null) _btnUpgradeSelected.IsEnabled = false;
             if (_btnUpgradeAll != null) _btnUpgradeAll.IsEnabled = false;
             if (_pbWingetScan != null) _pbWingetScan.Visibility = Visibility.Visible;
-            if (_pnlWingetLogsAction != null) _pnlWingetLogsAction.Visibility = Visibility.Visible;
+            if (_pnlWingetLogsAction != null) _pnlWingetLogsAction.Visibility = Visibility.Collapsed;
             _wingetUpdatingCurrentIndex = 0;
             _wingetCurrentAppName = (_wingetUpgrades != null && _wingetUpgrades.Count > 0) ? _wingetUpgrades[0].Name : "";
             _wingetStatusState = WingetStatusState.UpdatingAll;
