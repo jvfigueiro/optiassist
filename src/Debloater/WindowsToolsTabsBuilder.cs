@@ -393,29 +393,61 @@ namespace OptiAssist.Debloater
             Grid.SetColumn(heroRightCol, 1);
             heroHeaderGrid.Children.Add(heroRightCol);
             topCardStack.Children.Add(heroHeaderGrid);
-            topCardStack.Children.Add(btnPanel);
+            topCard.Child = topCardStack;
+            root.Children.Add(topCard);
 
-            // 7 Approved Profiles Bar
-            WrapPanel presetBar = new WrapPanel() { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
+            // Card 2: Action Buttons & Filter Bar
+            Border actionsCard = new Border()
+            {
+                CornerRadius = new CornerRadius(10),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(14, 10, 14, 10),
+                Margin = new Thickness(0, 0, 0, 10)
+            };
+            actionsCard.SetResourceReference(Border.BackgroundProperty, "BrushBgCard");
+            actionsCard.SetResourceReference(Border.BorderBrushProperty, "BrushBorderCard");
+            btnPanel.Margin = new Thickness(0);
+
+            StackPanel actionsStack = new StackPanel();
+            actionsStack.Children.Add(btnPanel);
+
+            // Card 3: Approved Profiles (Common Tasks grid style)
+            Border profilesCard = new Border()
+            {
+                CornerRadius = new CornerRadius(10),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(14),
+                Margin = new Thickness(0, 0, 0, 10)
+            };
+            profilesCard.SetResourceReference(Border.BackgroundProperty, "BrushBgCard");
+            profilesCard.SetResourceReference(Border.BorderBrushProperty, "BrushBorderCard");
+
+            StackPanel profilesStack = new StackPanel();
             TextBlock lblPresets = new TextBlock()
             {
                 Text = T("Debloater_Presets_Label", "Profiles:"),
-                FontSize = 11,
+                FontSize = 11.5,
                 FontWeight = FontWeights.SemiBold,
-                VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 8, 4)
+                Margin = new Thickness(2, 0, 0, 8)
             };
             lblPresets.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
-            presetBar.Children.Add(lblPresets);
+            profilesStack.Children.Add(lblPresets);
 
-            presetBar.Children.Add(CreateProfilePresetButton("🎮 " + T("Debloater_Preset_Gaming", "Gaming PC"), "gaming", string.Equals(recProfileCode, "gaming", StringComparison.OrdinalIgnoreCase)));
-            presetBar.Children.Add(CreateProfilePresetButton("🛠️ " + T("Debloater_Preset_Workstation", "Workstation"), "workstation", string.Equals(recProfileCode, "workstation", StringComparison.OrdinalIgnoreCase)));
-            presetBar.Children.Add(CreateProfilePresetButton("⚡ " + T("Debloater_Preset_Hybrid", "Hybrid"), "hybrid", string.Equals(recProfileCode, "hybrid", StringComparison.OrdinalIgnoreCase)));
-            presetBar.Children.Add(CreateProfilePresetButton("🖥️ " + T("Debloater_Preset_Conventional", "Conventional Desktop"), "conventional", string.Equals(recProfileCode, "conventional", StringComparison.OrdinalIgnoreCase)));
-            presetBar.Children.Add(CreateProfilePresetButton("💻 " + T("Debloater_Preset_Laptop", "Laptop"), "laptop", string.Equals(recProfileCode, "laptop", StringComparison.OrdinalIgnoreCase)));
-            presetBar.Children.Add(CreateProfilePresetButton("🔥 " + T("Debloater_Preset_LaptopGaming", "Gaming Laptop"), "laptopGaming", string.Equals(recProfileCode, "laptopGaming", StringComparison.OrdinalIgnoreCase)));
-            presetBar.Children.Add(CreateProfilePresetButton("🪶 " + T("Debloater_Preset_Ultraportable", "Ultraportable"), "ultraportable", string.Equals(recProfileCode, "ultraportable", StringComparison.OrdinalIgnoreCase)));
-            topCardStack.Children.Add(presetBar);
+            System.Windows.Controls.Primitives.UniformGrid presetGrid = new System.Windows.Controls.Primitives.UniformGrid()
+            {
+                Columns = 4,
+                HorizontalAlignment = HorizontalAlignment.Stretch
+            };
+
+            presetGrid.Children.Add(CreateProfilePresetButton("🎮 " + T("Debloater_Preset_Gaming", "Gaming PC"), "gaming", string.Equals(recProfileCode, "gaming", StringComparison.OrdinalIgnoreCase)));
+            presetGrid.Children.Add(CreateProfilePresetButton("🛠️ " + T("Debloater_Preset_Workstation", "Workstation"), "workstation", string.Equals(recProfileCode, "workstation", StringComparison.OrdinalIgnoreCase)));
+            presetGrid.Children.Add(CreateProfilePresetButton("⚡ " + T("Debloater_Preset_Hybrid", "Hybrid"), "hybrid", string.Equals(recProfileCode, "hybrid", StringComparison.OrdinalIgnoreCase)));
+            presetGrid.Children.Add(CreateProfilePresetButton("🖥️ " + T("Debloater_Preset_Conventional", "Conventional Desktop"), "conventional", string.Equals(recProfileCode, "conventional", StringComparison.OrdinalIgnoreCase)));
+            presetGrid.Children.Add(CreateProfilePresetButton("💻 " + T("Debloater_Preset_Laptop", "Laptop"), "laptop", string.Equals(recProfileCode, "laptop", StringComparison.OrdinalIgnoreCase)));
+            presetGrid.Children.Add(CreateProfilePresetButton("🔥 " + T("Debloater_Preset_LaptopGaming", "Gaming Laptop"), "laptopGaming", string.Equals(recProfileCode, "laptopGaming", StringComparison.OrdinalIgnoreCase)));
+            presetGrid.Children.Add(CreateProfilePresetButton("🪶 " + T("Debloater_Preset_Ultraportable", "Ultraportable"), "ultraportable", string.Equals(recProfileCode, "ultraportable", StringComparison.OrdinalIgnoreCase)));
+            profilesStack.Children.Add(presetGrid);
+            profilesCard.Child = profilesStack;
 
             // Filter Bar (Category + Quick Search + Risk Counter)
             Grid filterBar = new Grid() { Margin = new Thickness(0, 10, 0, 0) };
@@ -499,9 +531,10 @@ namespace OptiAssist.Debloater
             Grid.SetColumn(_txtDebloatRiskCounter, 2);
             filterBar.Children.Add(_txtDebloatRiskCounter);
 
-            topCardStack.Children.Add(filterBar);
-            topCard.Child = topCardStack;
-            root.Children.Add(topCard);
+            actionsStack.Children.Add(filterBar);
+            actionsCard.Child = actionsStack;
+            root.Children.Add(actionsCard);
+            root.Children.Add(profilesCard);
 
             // Dashboard-style Summary Tiles (Recommended / Available / Caution)
             int availCount = 0;
@@ -842,10 +875,10 @@ namespace OptiAssist.Debloater
             Button btn = new Button()
             {
                 Content = displayLabel,
-                Height = 26,
+                Height = 32,
                 Padding = new Thickness(10, 0, 10, 0),
                 FontSize = 11,
-                Margin = new Thickness(0, 0, 6, 4)
+                Margin = new Thickness(3)
             };
             btn.SetResourceReference(Button.StyleProperty, isRecommended ? "BtnAccent" : "BtnDefault");
             string capturedProfile = profileId;
@@ -1929,33 +1962,42 @@ namespace OptiAssist.Debloater
             heroTopRow.Children.Add(heroActions);
             heroRight.Children.Add(heroTopRow);
 
-            WrapPanel pillsPanel = new WrapPanel()
-            {
-                Orientation = Orientation.Horizontal,
-                Margin = new Thickness(0, 10, 0, 0)
-            };
-            pillsPanel.Children.Add(CreateSummaryCountPill(
-                string.Format(T("Sec_Count_ActiveFmt", "✔ {0} Active"), countProtected),
-                Color.FromRgb(16, 185, 129)));
-            if (countWarning > 0)
-            {
-                pillsPanel.Children.Add(CreateSummaryCountPill(
-                    string.Format(T("Sec_Count_WarningFmt", "⚠ {0} Attention"), countWarning),
-                    Color.FromRgb(245, 158, 11)));
-            }
-            if (countDisabled > 0)
-            {
-                pillsPanel.Children.Add(CreateSummaryCountPill(
-                    string.Format(T("Sec_Count_DisabledFmt", "✕ {0} Inactive"), countDisabled),
-                    Color.FromRgb(239, 68, 68)));
-            }
-            heroRight.Children.Add(pillsPanel);
-
             Grid.SetColumn(heroRight, 1);
             heroGrid.Children.Add(heroRight);
 
             heroCard.Child = heroGrid;
             root.Children.Add(heroCard);
+
+            // 2. Security Status Summary Cards (Active / Attention / Inactive)
+            Grid secSummaryGrid = new Grid() { Margin = new Thickness(0, 0, 0, 10) };
+            secSummaryGrid.ColumnDefinitions.Add(new ColumnDefinition() { Width = new GridLength(1, GridUnitType.Star) });
+            secSummaryGrid.ColumnDefinitions.Add(new ColumnDefinition() { Width = new GridLength(10) });
+            secSummaryGrid.ColumnDefinitions.Add(new ColumnDefinition() { Width = new GridLength(1, GridUnitType.Star) });
+            secSummaryGrid.ColumnDefinitions.Add(new ColumnDefinition() { Width = new GridLength(10) });
+            secSummaryGrid.ColumnDefinitions.Add(new ColumnDefinition() { Width = new GridLength(1, GridUnitType.Star) });
+
+            Border cardActive = CreateSecuritySummaryCard(
+                "✔ " + T("Sec_Card_Active", "Active"),
+                countProtected.ToString(),
+                "BrushSuccess");
+            Grid.SetColumn(cardActive, 0);
+            secSummaryGrid.Children.Add(cardActive);
+
+            Border cardAttention = CreateSecuritySummaryCard(
+                "⚠ " + T("Sec_Card_Attention", "Attention"),
+                countWarning.ToString(),
+                "BrushWarning");
+            Grid.SetColumn(cardAttention, 2);
+            secSummaryGrid.Children.Add(cardAttention);
+
+            Border cardInactive = CreateSecuritySummaryCard(
+                "✕ " + T("Sec_Card_Inactive", "Inactive"),
+                countDisabled.ToString(),
+                "BrushDanger");
+            Grid.SetColumn(cardInactive, 4);
+            secSummaryGrid.Children.Add(cardInactive);
+
+            root.Children.Add(secSummaryGrid);
 
             // 2. Security Controls List Card
             Border listCard = new Border()
@@ -1989,6 +2031,41 @@ namespace OptiAssist.Debloater
             root.Children.Add(listCard);
 
             return root;
+        }
+
+        private Border CreateSecuritySummaryCard(string label, string countText, string valueColorKey)
+        {
+            Border tile = new Border()
+            {
+                CornerRadius = new CornerRadius(8),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(12, 8, 12, 8)
+            };
+            tile.SetResourceReference(Border.BackgroundProperty, "BrushBgCard");
+            tile.SetResourceReference(Border.BorderBrushProperty, "BrushBorderCard");
+
+            StackPanel sp = new StackPanel();
+            TextBlock lbl = new TextBlock()
+            {
+                Text = label,
+                FontSize = 11,
+                FontWeight = FontWeights.SemiBold
+            };
+            lbl.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
+
+            TextBlock val = new TextBlock()
+            {
+                Text = countText,
+                FontSize = 18,
+                FontWeight = FontWeights.Bold,
+                Margin = new Thickness(0, 2, 0, 0)
+            };
+            val.SetResourceReference(TextBlock.ForegroundProperty, valueColorKey);
+
+            sp.Children.Add(lbl);
+            sp.Children.Add(val);
+            tile.Child = sp;
+            return tile;
         }
 
         private Border CreateHeroIconCircle(string pathData, Color accentColor)
