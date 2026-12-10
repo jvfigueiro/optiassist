@@ -914,16 +914,20 @@ OptiAssist provides system optimization, maintenance automation, and administrat
             boxBorder.SetResourceReference(Border.BorderBrushProperty, "BrushBorderCard");
 
             ScrollViewer sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-            TextBlock tbLicense = new TextBlock
+            Func<string, UIElement> buildPlainView = (text) =>
             {
-                Text = GetGplNoticeText(),
-                TextWrapping = TextWrapping.Wrap,
-                FontFamily = new FontFamily("Consolas, Lucida Console, Segoe UI"),
-                FontSize = 11.5,
-                LineHeight = 18
+                TextBlock tb = new TextBlock
+                {
+                    Text = text,
+                    TextWrapping = TextWrapping.Wrap,
+                    FontFamily = new FontFamily("Consolas, Lucida Console, Segoe UI"),
+                    FontSize = 11.5,
+                    LineHeight = 18
+                };
+                tb.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
+                return tb;
             };
-            tbLicense.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
-            sv.Content = tbLicense;
+            sv.Content = buildPlainView(GetGplNoticeText());
             boxBorder.Child = sv;
             Grid.SetRow(boxBorder, 1);
             root.Children.Add(boxBorder);
@@ -933,7 +937,7 @@ OptiAssist provides system optimization, maintenance automation, and administrat
                 btnTabGpl.SetResourceReference(Button.StyleProperty, "BtnAccent");
                 btnTabThirdParty.SetResourceReference(Button.StyleProperty, "BtnDefault");
                 tbTitle.Text = LocalizationHelper.Get("About_License_Tag", "⚖️ License: GNU General Public License v3.0 (GNU GPLv3)");
-                tbLicense.Text = GetGplNoticeText();
+                sv.Content = buildPlainView(GetGplNoticeText());
                 sv.ScrollToTop();
             };
 
@@ -942,7 +946,7 @@ OptiAssist provides system optimization, maintenance automation, and administrat
                 btnTabThirdParty.SetResourceReference(Button.StyleProperty, "BtnAccent");
                 btnTabGpl.SetResourceReference(Button.StyleProperty, "BtnDefault");
                 tbTitle.Text = LocalizationHelper.Get("About_ThirdParty_Tag", "📦 Third-Party Notices & Component Licenses");
-                tbLicense.Text = GetThirdPartyNoticesText();
+                sv.Content = BuildThirdPartyMarkdownPanel(GetThirdPartyNoticesText());
                 sv.ScrollToTop();
             };
 
@@ -967,6 +971,172 @@ OptiAssist provides system optimization, maintenance automation, and administrat
             FluentIcons.UpgradeVisualTree(root);
             ModernChromeHelper.ApplyChrome(win, root, win.Title, true);
             win.ShowDialog();
+        }
+
+        private static UIElement BuildThirdPartyMarkdownPanel(string markdown)
+        {
+            StackPanel panel = new StackPanel { Margin = new Thickness(0, 0, 6, 4) };
+            if (string.IsNullOrWhiteSpace(markdown)) return panel;
+
+            string[] lines = markdown.Split(new string[] { "\r\n", "\n" }, StringSplitOptions.None);
+            List<string[]> tableRows = new List<string[]>();
+
+            Action flushTable = () =>
+            {
+                if (tableRows.Count == 0) return;
+                string[] headers = tableRows[0];
+                for (int r = 1; r < tableRows.Count; r++)
+                {
+                    string[] cols = tableRows[r];
+                    Border rowCard = new Border
+                    {
+                        CornerRadius = new CornerRadius(5),
+                        BorderThickness = new Thickness(1),
+                        Padding = new Thickness(10, 6, 10, 6),
+                        Margin = new Thickness(0, 0, 0, 5)
+                    };
+                    rowCard.SetResourceReference(Border.BackgroundProperty, "BrushBgPrimary");
+                    rowCard.SetResourceReference(Border.BorderBrushProperty, "BrushBorderCard");
+                    StackPanel rowStack = new StackPanel();
+                    for (int c = 0; c < cols.Length; c++)
+                    {
+                        string hdr = (c < headers.Length) ? headers[c].Trim() : "";
+                        string val = StripMarkdownInline(cols[c].Trim());
+                        if (string.IsNullOrEmpty(val)) continue;
+                        TextBlock cellTb = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 11, Margin = new Thickness(0, 1, 0, 1) };
+                        cellTb.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
+                        if (!string.IsNullOrEmpty(hdr))
+                        {
+                            var rKey = new System.Windows.Documents.Run(hdr + ": ") { FontWeight = FontWeights.SemiBold };
+                            rKey.SetResourceReference(System.Windows.Documents.Run.ForegroundProperty, "BrushTextPrimary");
+                            cellTb.Inlines.Add(rKey);
+                        }
+                        cellTb.Inlines.Add(new System.Windows.Documents.Run(val));
+                        rowStack.Children.Add(cellTb);
+                    }
+                    rowCard.Child = rowStack;
+                    panel.Children.Add(rowCard);
+                }
+                tableRows.Clear();
+            };
+
+            foreach (string rawLine in lines)
+            {
+                string line = rawLine.TrimEnd();
+                string trimmed = line.Trim();
+
+                if (trimmed.StartsWith("|") && trimmed.EndsWith("|"))
+                {
+                    string inner = trimmed.Trim('|');
+                    if (System.Text.RegularExpressions.Regex.IsMatch(inner, @"^[\s:\-|]+$"))
+                    {
+                        continue;
+                    }
+                    string[] parts = inner.Split('|');
+                    tableRows.Add(parts);
+                    continue;
+                }
+
+                flushTable();
+
+                if (string.IsNullOrWhiteSpace(trimmed))
+                {
+                    continue;
+                }
+                if (trimmed == "---" || trimmed == "***")
+                {
+                    Border sep = new Border { Height = 1, Margin = new Thickness(0, 8, 0, 8) };
+                    sep.SetResourceReference(Border.BackgroundProperty, "BrushBorderCard");
+                    panel.Children.Add(sep);
+                    continue;
+                }
+                if (trimmed.StartsWith("### "))
+                {
+                    TextBlock h3 = new TextBlock
+                    {
+                        Text = StripMarkdownInline(trimmed.Substring(4)),
+                        FontSize = 12,
+                        FontWeight = FontWeights.Bold,
+                        Margin = new Thickness(0, 8, 0, 4),
+                        TextWrapping = TextWrapping.Wrap
+                    };
+                    h3.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
+                    panel.Children.Add(h3);
+                    continue;
+                }
+                if (trimmed.StartsWith("## "))
+                {
+                    TextBlock h2 = new TextBlock
+                    {
+                        Text = StripMarkdownInline(trimmed.Substring(3)),
+                        FontSize = 13.5,
+                        FontWeight = FontWeights.Bold,
+                        Margin = new Thickness(0, 10, 0, 4),
+                        TextWrapping = TextWrapping.Wrap
+                    };
+                    h2.SetResourceReference(TextBlock.ForegroundProperty, "BrushAccent");
+                    panel.Children.Add(h2);
+                    continue;
+                }
+                if (trimmed.StartsWith("# "))
+                {
+                    TextBlock h1 = new TextBlock
+                    {
+                        Text = StripMarkdownInline(trimmed.Substring(2)),
+                        FontSize = 15,
+                        FontWeight = FontWeights.Bold,
+                        Margin = new Thickness(0, 0, 0, 6),
+                        TextWrapping = TextWrapping.Wrap
+                    };
+                    h1.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
+                    panel.Children.Add(h1);
+                    continue;
+                }
+
+                bool isBullet = trimmed.StartsWith("- ") || trimmed.StartsWith("* ");
+                string bodyText = isBullet ? ("• " + trimmed.Substring(2).TrimStart()) : trimmed;
+                int indent = (line.Length - line.TrimStart().Length) >= 2 && isBullet ? 14 : 0;
+
+                TextBlock p = CreateFormattedMarkdownLine(bodyText);
+                p.Margin = new Thickness(indent, 2, 0, 2);
+                panel.Children.Add(p);
+            }
+
+            flushTable();
+            return panel;
+        }
+
+        private static string StripMarkdownInline(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return "";
+            string s = System.Text.RegularExpressions.Regex.Replace(text, @"\[([^\]]+)\]\(([^)]+)\)", "$1 ($2)");
+            s = s.Replace("**", "").Replace("`", "");
+            return s;
+        }
+
+        private static TextBlock CreateFormattedMarkdownLine(string text)
+        {
+            TextBlock tb = new TextBlock { FontSize = 11.5, LineHeight = 17, TextWrapping = TextWrapping.Wrap };
+            tb.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
+            string clean = System.Text.RegularExpressions.Regex.Replace(text, @"\[([^\]]+)\]\(([^)]+)\)", "$1 ($2)");
+            clean = clean.Replace("`", "");
+
+            string[] segments = System.Text.RegularExpressions.Regex.Split(clean, @"(\*\*[^*]+\*\*)");
+            foreach (string seg in segments)
+            {
+                if (string.IsNullOrEmpty(seg)) continue;
+                if (seg.StartsWith("**") && seg.EndsWith("**") && seg.Length > 4)
+                {
+                    var boldRun = new System.Windows.Documents.Run(seg.Substring(2, seg.Length - 4)) { FontWeight = FontWeights.SemiBold };
+                    boldRun.SetResourceReference(System.Windows.Documents.Run.ForegroundProperty, "BrushTextPrimary");
+                    tb.Inlines.Add(boldRun);
+                }
+                else
+                {
+                    tb.Inlines.Add(new System.Windows.Documents.Run(seg));
+                }
+            }
+            return tb;
         }
 
         public static void ShowInstallDialog(Window owner, Action<string> log = null)

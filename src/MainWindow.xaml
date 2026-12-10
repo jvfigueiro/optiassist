@@ -588,6 +588,15 @@
                                                FontWeight="SemiBold"
                                                Foreground="{DynamicResource BrushTextPrimary}"
                                                Margin="0,0,0,4"/>
+                                    <ProgressBar x:Name="pbPrimaryDisk"
+                                                 Height="6"
+                                                 Minimum="0"
+                                                 Maximum="100"
+                                                 Value="0"
+                                                 Margin="0,0,0,8"
+                                                 Foreground="{DynamicResource BrushAccent}"
+                                                 Background="{DynamicResource BrushBgPrimary}"
+                                                 Visibility="Collapsed"/>
                                     <StackPanel x:Name="pnlOtherDisks" Orientation="Vertical"/>
                                 </StackPanel>
                             </StackPanel>

@@ -52,6 +52,7 @@ namespace OptiAssist
         public string GpuName { get; set; }
         public string PrimaryDiskInfo { get; set; }
         public System.Collections.Generic.List<string> AllDrivesInfo { get; set; }
+        public System.Collections.Generic.List<DriveSummaryItem> DriveItems { get; set; }
         public double PrimaryDiskTotalGb { get; set; }
         public double PrimaryDiskFreeGb { get; set; }
         public string PrimaryDiskMediaType { get; set; }
@@ -85,6 +86,7 @@ namespace OptiAssist
             GpuName = "Detecting GPU...";
             PrimaryDiskInfo = "Detecting storage...";
             AllDrivesInfo = new System.Collections.Generic.List<string>();
+            DriveItems = new System.Collections.Generic.List<DriveSummaryItem>();
             PrimaryDiskTotalGb = 0;
             PrimaryDiskFreeGb = 0;
             PrimaryDiskMediaType = "";
@@ -100,6 +102,13 @@ namespace OptiAssist
             ProblemDevices = new System.Collections.Generic.List<ProblemDeviceEntry>();
             Recommendations = new System.Collections.Generic.List<HardwareRecommendation>();
         }
+    }
+
+    public class DriveSummaryItem
+    {
+        public string DriveLetter { get; set; }
+        public string SummaryText { get; set; }
+        public int UsedPercent { get; set; }
     }
 
     public class WinSatScores
@@ -141,10 +150,10 @@ namespace OptiAssist
 
             if (isPt)
             {
-                return string.Format("Unidade {0} | {1} Total | {2} Livres | {3}% Usado | {4}",
+                return string.Format("Unidade {0} • {1} Total • {2} Livres • {3}% Usado • {4}",
                     letter, FormatDriveCapacity(totalGb), FormatDriveCapacity(freeGb), usedPct, fs);
             }
-            return string.Format("Drive {0} | {1} Total | {2} Free | {3}% Used | {4}",
+            return string.Format("Drive {0} • {1} Total • {2} Free • {3}% Used • {4}",
                 letter, FormatDriveCapacity(totalGb), FormatDriveCapacity(freeGb), usedPct, fs);
         }
 
@@ -435,7 +444,15 @@ namespace OptiAssist
                     {
                         if ((drv.DriveType == DriveType.Fixed || drv.DriveType == DriveType.Removable) && drv.IsReady && drv.TotalSize > 0)
                         {
-                            summary.AllDrivesInfo.Add(FormatDriveSummary(drv));
+                            string text = FormatDriveSummary(drv);
+                            summary.AllDrivesInfo.Add(text);
+                            int usedPct = (int)Math.Round(((drv.TotalSize - drv.TotalFreeSpace) * 100.0) / drv.TotalSize);
+                            summary.DriveItems.Add(new DriveSummaryItem
+                            {
+                                DriveLetter = drv.Name.TrimEnd('\\'),
+                                SummaryText = text,
+                                UsedPercent = Math.Max(0, Math.Min(100, usedPct))
+                            });
                         }
                     }
                 }

@@ -963,26 +963,55 @@ namespace OptiAssist
             if (lblBiosTag != null) lblBiosTag.Text = LocalizationHelper.Get("Label_Bios", "BIOS: ");
             lblBiosInfo.Text = biosText;
             lblDiskDetails.Text = diskText ?? "";
+            if (pbPrimaryDisk != null)
+            {
+                DriveSummaryItem cItem = (info.DriveItems != null)
+                    ? info.DriveItems.Find(d => string.Equals(d.DriveLetter, "C:", StringComparison.OrdinalIgnoreCase))
+                    : null;
+                if (cItem != null)
+                {
+                    pbPrimaryDisk.Value = cItem.UsedPercent;
+                    pbPrimaryDisk.SetResourceReference(ProgressBar.ForegroundProperty,
+                        cItem.UsedPercent >= 90 ? "BrushDanger" : (cItem.UsedPercent >= 80 ? "BrushWarning" : "BrushAccent"));
+                    pbPrimaryDisk.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    pbPrimaryDisk.Visibility = Visibility.Collapsed;
+                }
+            }
 
             if (pnlOtherDisks != null)
             {
                 pnlOtherDisks.Children.Clear();
-                if (info.AllDrivesInfo != null && info.AllDrivesInfo.Count > 0)
+                if (info.DriveItems != null && info.DriveItems.Count > 0)
                 {
-                    foreach (string drvStr in info.AllDrivesInfo)
+                    foreach (DriveSummaryItem dItem in info.DriveItems)
                     {
-                        if (drvStr.StartsWith("C:", StringComparison.OrdinalIgnoreCase) ||
-                            drvStr.IndexOf(" C: |", StringComparison.OrdinalIgnoreCase) >= 0) continue;
+                        if (string.Equals(dItem.DriveLetter, "C:", StringComparison.OrdinalIgnoreCase)) continue;
+                        StackPanel spDrive = new StackPanel { Orientation = Orientation.Vertical, Margin = new Thickness(0, 2, 0, 6) };
                         TextBlock tbDrive = new TextBlock
                         {
-                            Text = drvStr,
+                            Text = dItem.SummaryText,
                             FontSize = 12,
                             FontWeight = FontWeights.SemiBold,
                             Margin = new Thickness(0, 0, 0, 4),
-                            VerticalAlignment = VerticalAlignment.Center
+                            TextWrapping = TextWrapping.Wrap
                         };
                         tbDrive.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
-                        pnlOtherDisks.Children.Add(tbDrive);
+                        ProgressBar pbDrive = new ProgressBar
+                        {
+                            Height = 6,
+                            Minimum = 0,
+                            Maximum = 100,
+                            Value = dItem.UsedPercent
+                        };
+                        pbDrive.SetResourceReference(ProgressBar.BackgroundProperty, "BrushBgPrimary");
+                        pbDrive.SetResourceReference(ProgressBar.ForegroundProperty,
+                            dItem.UsedPercent >= 90 ? "BrushDanger" : (dItem.UsedPercent >= 80 ? "BrushWarning" : "BrushAccent"));
+                        spDrive.Children.Add(tbDrive);
+                        spDrive.Children.Add(pbDrive);
+                        pnlOtherDisks.Children.Add(spDrive);
                     }
                 }
             }
