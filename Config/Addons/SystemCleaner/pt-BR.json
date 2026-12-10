@@ -57,7 +57,7 @@
   "Cleaner_Warn_Header": "⚠️ Itens Sensíveis / Com Alerta Selecionados:",
   "Msg_CleanerAnalyzeFirst": "Clique em \u0027Analisar\u0027 primeiro para revisar o que será removido antes de executar a limpeza.",
   "Msg_CleanerBackupOption": "💾 Criar backup dos arquivos antes de remover (permite reversão)",
-  "Msg_CleanerBrowserRunning": "Os seguintes navegadores estão abertos no momento:\n• {0}\n\nBancos de dados em uso (Cookies, Histórico, Vacuum SQLite) podem estar bloqueados. Feche o navegador antes para uma limpeza completa, ou clique em Sim para continuar e pular arquivos em uso.",
+  "Msg_CleanerBrowserRunning": "Os seguintes aplicativos estão em execução no momento:\n• {0}\n\nRecomenda-se fechar esses aplicativos antes de iniciar a limpeza. Caso opte por ignorar e continuar, arquivos em uso serão ignorados e alguns recursos desses apps podem não funcionar como o esperado até que o computador seja reiniciado.\n\nClique em 'Sim' para ignorar e continuar, ou em 'Não' para cancelar e fechá-los primeiro.",
   "Msg_CleanerConfirmDetails": "• Módulos a processar: {0}\n• Espaço estimado a ser recuperado: {1}",
   "Msg_CleanerConfirmNote": "Todos os arquivos temporários, caches e itens identificados serão excluídos permanentemente.",
   "Msg_CleanerConfirmPrompt": "Tem certeza de que deseja realizar as ações de limpeza selecionadas e revisadas?",

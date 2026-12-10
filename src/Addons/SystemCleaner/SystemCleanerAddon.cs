@@ -5375,7 +5375,7 @@ namespace OptiAssist.Addons.SystemCleaner
             if (runningApps.Count > 0)
             {
                 string browserMsg = string.Format(
-                    T("Msg_CleanerBrowserRunning", "The following applications are currently running:\n• {0}\n\nOpen databases (Cookies, History, SQLite Vacuum) may be locked. Close the application first for a complete cleanup, or click Yes to continue and skip locked files."),
+                    T("Msg_CleanerBrowserRunning", "The following applications are currently running:\n• {0}\n\nIt is recommended to close these applications before cleaning. If you choose to ignore and continue anyway, locked files will be skipped and some features of these apps may not work as expected until you restart your computer.\n\nClick 'Yes' to ignore and continue, or 'No' to cancel and close them first."),
                     string.Join("\n• ", runningApps.ToArray()));
                 if (OptiDialog.Show(browserMsg, "OptiAssist", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
                 {
