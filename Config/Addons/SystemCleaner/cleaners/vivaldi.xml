@@ -91,11 +91,6 @@ Only the Default profile is cleaned.
     <action command="delete" search="file" path="$$profile$$/Top Sites-journal"/>
     <action command="delete" search="file" path="$$profile$$/Top Sites"/>
     <action command="delete" search="file" path="$$profile$$/Visited Links"/>
-    <action command="json" search="file" path="$$profile$$/Preferences" address="prefetch/search_prefetch/cache"/>
-    <action command="json" search="file" path="$$profile$$/Preferences" address="zerosuggest/cachedresults"/>
-    <action command="json" search="file" path="$$profile$$/Preferences" address="zerosuggest/cachedresults_with_url"/>
-    <action command="json" search="file" path="$$profile$$/Preferences" address="profile/content_settings/exceptions/media_engagement"/>
-    <action command="json" search="file" path="$$profile$$/Preferences" address="profile/content_settings/exceptions/popups"/>
   </option>
   <option id="session">
     <label>Session</label>

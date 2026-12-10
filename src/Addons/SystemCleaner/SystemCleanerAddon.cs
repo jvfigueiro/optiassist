@@ -1870,22 +1870,31 @@ namespace OptiAssist.Addons.SystemCleaner
             {
                 string[] parts = address.Split(new char[] { '/' }, StringSplitOptions.RemoveEmptyEntries);
                 if (parts.Length == 0) return false;
-                string leafKey = parts[parts.Length - 1];
+
                 string content = File.ReadAllText(filePath, Encoding.UTF8);
-                if (content.IndexOf("\"" + leafKey + "\"", StringComparison.Ordinal) < 0) return false;
+                var serializer = new System.Web.Script.Serialization.JavaScriptSerializer();
+                serializer.MaxJsonLength = int.MaxValue;
+                var root = serializer.DeserializeObject(content) as Dictionary<string, object>;
+                if (root == null) return false;
 
-                // Safe regex removal of simple JSON property or object/array value for leafKey when unambiguous
-                string pattern = "\"" + Regex.Escape(leafKey) + "\"\\s*:\\s*(\\[[^\\[\\]]*\\]|\\{[^{}]*\\}|\"(?:\\\\.|[^\"\\\\])*\"|true|false|null|-?\\d+(?:\\.\\d+)?)\\s*,?";
-                string updated = Regex.Replace(content, pattern, "");
-                updated = Regex.Replace(updated, ",(\\s*[\\}\\]])", "$1");
-
-                if (!string.Equals(content, updated, StringComparison.Ordinal))
+                Dictionary<string, object> current = root;
+                for (int i = 0; i < parts.Length - 1; i++)
                 {
-                    long diff = Math.Max(128L, Encoding.UTF8.GetByteCount(content) - Encoding.UTF8.GetByteCount(updated));
-                    File.WriteAllText(filePath, updated, new UTF8Encoding(false));
-                    res.FreedBytes += diff;
-                    return true;
+                    object nextObj;
+                    if (!current.TryGetValue(parts[i], out nextObj)) return false;
+                    current = nextObj as Dictionary<string, object>;
+                    if (current == null) return false;
                 }
+
+                string leafKey = parts[parts.Length - 1];
+                if (!current.ContainsKey(leafKey)) return false;
+
+                current.Remove(leafKey);
+                string updated = serializer.Serialize(root);
+                long diff = Math.Max(128L, Encoding.UTF8.GetByteCount(content) - Encoding.UTF8.GetByteCount(updated));
+                File.WriteAllText(filePath, updated, new UTF8Encoding(false));
+                res.FreedBytes += diff;
+                return true;
             }
             catch
             {

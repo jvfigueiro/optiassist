@@ -57,9 +57,6 @@ Unlike Chromium, Opera does not support multiple profiles.
     <action command="delete" search="walk.all" path="$$profile$$/DawnWebGPUCache/"/>
     <action command="delete" search="walk.all" path="$$profile$$/GPUCache/"/>
     <action command="delete" search="file" path="$$profile$$/Preferences.backup"/>
-    <action command="json" search="file" path="$$profile$$/Preferences" address="dns_prefetching/host_referral_list"/>
-    <action command="json" search="file" path="$$profile$$/Preferences" address="dns_prefetching/startup_list"/>
-    <action command="json" search="file" path="$$profile$$/Preferences" address="net/http_server_properties/servers"/>
     <!-- suggestions.cache was found on Opera 56 but not on Google Chrome 69 -->
     <action command="delete" search="file" path="$$profile$$/suggestions_cache.json"/>
     <!-- Linux-specific -->

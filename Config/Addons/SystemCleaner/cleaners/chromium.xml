@@ -55,11 +55,6 @@ later.  See the COPYING file in the top-level directory.
     <action command="delete" search="walk.all" path="$$profile$$/Storage/ext/*/*/DawnGraphiteCache"/>
     <action command="delete" search="walk.all" path="$$profile$$/Storage/ext/*/*/DawnWebGPUCache"/>
     <action command="delete" search="walk.all" path="$$profile$$/Storage/ext/*/*/GPUCache"/>
-    <action command="json" search="file" path="$$profile$$/Preferences" address="dns_prefetching/host_referral_list"/>
-    <action command="json" search="file" path="$$profile$$/Preferences" address="dns_prefetching/startup_list"/>
-    <action command="json" search="file" path="$$profile$$/Preferences" address="net/http_server_properties/servers"/>
-    <action command="json" search="file" path="$$base$$/Local State" address="HostReferralList"/>
-    <action command="json" search="file" path="$$base$$/Local State" address="StartupDNSPrefetchList"/>
     <!-- Linux-specific -->
     <action command="delete" search="walk.all" path="$XDG_CACHE_HOME/chromium/"/>
     <action command="delete" search="walk.all" path="$$profile$$/Cache"/>
@@ -132,8 +127,6 @@ later.  See the COPYING file in the top-level directory.
     <action command="delete" search="file" path="$$profile$$/Visited Links"/>
     <action command="delete" search="file" path="$$profile$$/WebStorage/QuotaManager"/>
     <action command="delete" search="file" path="$$profile$$/WebStorage/QuotaManager-journal"/>
-    <action command="json" search="file" path="$$profile$$/Preferences" address="zerosuggest/cachedresults"/>
-    <action command="json" search="file" path="$$profile$$/Preferences" address="zerosuggest/cachedresults_with_url"/>
     <!-- Windows-specific -->
     <action command="delete" search="walk.files" path="$$profile$$\JumpListIconsMostVisited\"/>
     <action command="delete" search="walk.files" path="$$profile$$\JumpListIconsOld\"/>
