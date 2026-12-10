@@ -120,6 +120,34 @@ namespace OptiAssist
 
     public static class SystemInfoHelper
     {
+        private static string FormatDriveCapacity(double gb)
+        {
+            if (gb > 1000.0)
+            {
+                double tb = gb / 1024.0;
+                return tb.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture) + "TB";
+            }
+            return Math.Round(gb, 0).ToString("0", System.Globalization.CultureInfo.CurrentCulture) + "GB";
+        }
+
+        private static string FormatDriveSummary(DriveInfo drv)
+        {
+            bool isPt = (LocalizationHelper.CurrentLanguage ?? "").StartsWith("pt", StringComparison.OrdinalIgnoreCase);
+            string letter = drv.Name.TrimEnd('\\');
+            double totalGb = drv.TotalSize / (1024.0 * 1024.0 * 1024.0);
+            double freeGb = drv.TotalFreeSpace / (1024.0 * 1024.0 * 1024.0);
+            int usedPct = drv.TotalSize > 0 ? (int)Math.Round(((drv.TotalSize - drv.TotalFreeSpace) * 100.0) / drv.TotalSize) : 0;
+            string fs = string.IsNullOrWhiteSpace(drv.DriveFormat) ? "Unknown" : drv.DriveFormat.Trim();
+
+            if (isPt)
+            {
+                return string.Format("Unidade {0} | {1} Total | {2} Livres | {3}% Usado | {4}",
+                    letter, FormatDriveCapacity(totalGb), FormatDriveCapacity(freeGb), usedPct, fs);
+            }
+            return string.Format("Drive {0} | {1} Total | {2} Free | {3}% Used | {4}",
+                letter, FormatDriveCapacity(totalGb), FormatDriveCapacity(freeGb), usedPct, fs);
+        }
+
         public static HardwareSummary GetSystemInfo()
         {
             HardwareSummary summary = new HardwareSummary();
@@ -398,7 +426,7 @@ namespace OptiAssist
                 {
                     summary.PrimaryDiskTotalGb = Math.Round(cDrive.TotalSize / (1024.0 * 1024.0 * 1024.0), 0);
                     summary.PrimaryDiskFreeGb = Math.Round(cDrive.TotalFreeSpace / (1024.0 * 1024.0 * 1024.0), 0);
-                    summary.PrimaryDiskInfo = string.Format("C: ({0} GB / {1} GB - {2})", summary.PrimaryDiskFreeGb, summary.PrimaryDiskTotalGb, cDrive.DriveFormat);
+                    summary.PrimaryDiskInfo = FormatDriveSummary(cDrive);
                 }
 
                 try
@@ -407,11 +435,7 @@ namespace OptiAssist
                     {
                         if ((drv.DriveType == DriveType.Fixed || drv.DriveType == DriveType.Removable) && drv.IsReady && drv.TotalSize > 0)
                         {
-                            double totGb = Math.Round(drv.TotalSize / (1024.0 * 1024.0 * 1024.0), 0);
-                            double freeGb = Math.Round(drv.TotalFreeSpace / (1024.0 * 1024.0 * 1024.0), 0);
-                            string label = drv.Name.TrimEnd('\\');
-                            string vol = string.IsNullOrWhiteSpace(drv.VolumeLabel) ? "" : " [" + drv.VolumeLabel.Trim() + "]";
-                            summary.AllDrivesInfo.Add(string.Format("{0}{1} ({2} GB / {3} GB - {4})", label, vol, freeGb, totGb, drv.DriveFormat));
+                            summary.AllDrivesInfo.Add(FormatDriveSummary(drv));
                         }
                     }
                 }

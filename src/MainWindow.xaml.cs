@@ -971,13 +971,14 @@ namespace OptiAssist
                 {
                     foreach (string drvStr in info.AllDrivesInfo)
                     {
-                        if (drvStr.StartsWith("C:", StringComparison.OrdinalIgnoreCase)) continue;
+                        if (drvStr.StartsWith("C:", StringComparison.OrdinalIgnoreCase) ||
+                            drvStr.IndexOf(" C: |", StringComparison.OrdinalIgnoreCase) >= 0) continue;
                         TextBlock tbDrive = new TextBlock
                         {
                             Text = drvStr,
-                            FontSize = 11.5,
+                            FontSize = 12,
                             FontWeight = FontWeights.SemiBold,
-                            Margin = new Thickness(0, 0, 18, 4),
+                            Margin = new Thickness(0, 0, 0, 4),
                             VerticalAlignment = VerticalAlignment.Center
                         };
                         tbDrive.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
@@ -4585,7 +4586,7 @@ namespace OptiAssist
                 string ver = GitHubUpdateChecker.GetCurrentVersion();
                 txtAboutVersion.Text = IsPowerShellMode ? ("OptiAssist v" + ver + " BETA") : ("OptiAssist v" + ver);
             }
-            if (txtAboutAddonsTitle != null) txtAboutAddonsTitle.Text = LocalizationHelper.Get("About_Addons_Title", "🧩 About Installed Modules & Plugins");
+            if (txtAboutAddonsTitle != null) txtAboutAddonsTitle.Text = LocalizationHelper.Get("About_Addons_Title", "🧩 About Plugins");
 
             // 10. Bottom status bar
             if (txtBitLockerLabel != null) txtBitLockerLabel.Text = LocalizationHelper.Get("Status_BitLocker", "🔒 BitLocker: ");

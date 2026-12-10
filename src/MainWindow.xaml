@@ -450,7 +450,7 @@
                                             </Border>
                                             <StackPanel VerticalAlignment="Center">
                                                 <TextBlock x:Name="txtHwCardTitle" Text="Hardware Info" FontWeight="Bold" FontSize="13.5" Foreground="{DynamicResource BrushTextPrimary}"/>
-                                                <TextBlock x:Name="txtHwCardSubtitle" Text="Processor, Board, RAM &amp; GPU" FontSize="11" Foreground="{DynamicResource BrushTextSecondary}"/>
+                                                <TextBlock x:Name="txtHwCardSubtitle" Text="Processor, Board, RAM &amp; GPU" FontSize="11" Foreground="{DynamicResource BrushTextSecondary}" Visibility="Collapsed"/>
                                             </StackPanel>
                                         </StackPanel>
                                         <TextBlock FontSize="11.5" Foreground="{DynamicResource BrushTextPrimary}" Margin="0,0,0,3" TextWrapping="Wrap">
@@ -515,7 +515,7 @@
                                             </Border>
                                             <StackPanel VerticalAlignment="Center">
                                                 <TextBlock x:Name="txtOsCardTitle" Text="Operating System" FontWeight="Bold" FontSize="13.5" Foreground="{DynamicResource BrushTextPrimary}"/>
-                                                <TextBlock x:Name="txtOsCardSubtitle" Text="OS Information" FontSize="11" Foreground="{DynamicResource BrushTextSecondary}"/>
+                                                <TextBlock x:Name="txtOsCardSubtitle" Text="OS Information" FontSize="11" Foreground="{DynamicResource BrushTextSecondary}" Visibility="Collapsed"/>
                                             </StackPanel>
                                         </StackPanel>
                                         <TextBlock x:Name="lblOsTitle"
@@ -578,19 +578,18 @@
                                     </Border>
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock x:Name="txtStorageCardTitle" Text="Storage" FontWeight="Bold" FontSize="13.5" Foreground="{DynamicResource BrushTextPrimary}"/>
-                                        <TextBlock x:Name="txtStorageCardSubtitle" Text="Disk Information" FontSize="11" Foreground="{DynamicResource BrushTextSecondary}"/>
+                                        <TextBlock x:Name="txtStorageCardSubtitle" Text="Disk Information" FontSize="11" Foreground="{DynamicResource BrushTextSecondary}" Visibility="Collapsed"/>
                                     </StackPanel>
                                 </StackPanel>
-                                <WrapPanel Orientation="Horizontal">
+                                <StackPanel Orientation="Vertical">
                                     <TextBlock x:Name="lblDiskDetails"
                                                Text="Detecting..."
                                                FontSize="12"
                                                FontWeight="SemiBold"
                                                Foreground="{DynamicResource BrushTextPrimary}"
-                                               Margin="0,0,18,4"
-                                               VerticalAlignment="Center"/>
-                                    <WrapPanel x:Name="pnlOtherDisks" Orientation="Horizontal" VerticalAlignment="Center"/>
-                                </WrapPanel>
+                                               Margin="0,0,0,4"/>
+                                    <StackPanel x:Name="pnlOtherDisks" Orientation="Vertical"/>
+                                </StackPanel>
                             </StackPanel>
                         </Border>
 

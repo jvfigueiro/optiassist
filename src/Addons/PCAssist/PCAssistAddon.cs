@@ -1622,14 +1622,14 @@ namespace OptiAssist.Addons.PCAssist
             Grid.SetColumn(stressBenchCard, 1);
             benchGrid.Children.Add(stressBenchCard);
 
-            // 5. Windows Experience Index (WinSAT Formal) Card (Row 2, ColSpan 2)
+            // 5. Windows Experience Index Card (Row 2, ColSpan 2)
             Border winsatCard = CreateCard();
             winsatCard.Margin = new Thickness(0, 12, 0, 0);
             StackPanel winsatStack = new StackPanel();
-            winsatStack.Children.Add(CreateCardHeader("🏆 " + T("PCAssist_Bench_WinSatTitle", "Windows Experience Index (WinSAT Formal)")));
+            winsatStack.Children.Add(CreateCardHeader("🏆 " + T("PCAssist_Bench_WinSatTitle", "Windows Experience Index")));
             winsatStack.Children.Add(new TextBlock
             {
-                Text = T("PCAssist_Bench_WinSatDesc", "Runs the official Windows System Assessment Tool (winsat formal) and displays classic Windows 7 style component scores (1.0 – 9.9)."),
+                Text = T("PCAssist_Bench_WinSatDesc", "Runs the official Windows System Assessment Tool and displays classic Windows 7 style component scores (1.0 – 9.9)."),
                 FontSize = 12,
                 Foreground = GetResourceBrush("BrushTextSecondary", "#475569"),
                 Margin = new Thickness(0, 2, 0, 10),
@@ -1637,7 +1637,7 @@ namespace OptiAssist.Addons.PCAssist
             });
 
             WrapPanel winsatHeaderRow = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 10) };
-            Button btnRunWinSat = CreateStyledButton("▶️ " + T("PCAssist_Bench_BtnWinSat", "Run WinSAT Formal"), GetResourceBrush("BrushAccent", "#0EA5E9"), Brushes.White);
+            Button btnRunWinSat = CreateStyledButton("▶️ " + T("PCAssist_Bench_BtnWinSat", "Run Assessment"), GetResourceBrush("BrushAccent", "#0EA5E9"), Brushes.White);
             TextBlock txtWinSatStatus = new TextBlock
             {
                 FontSize = 11.5,
@@ -1669,12 +1669,12 @@ namespace OptiAssist.Addons.PCAssist
                 string[] vals = ReadLatestWinSatScores();
                 if (vals == null)
                 {
-                    txtWinSatStatus.Text = T("PCAssist_Bench_WinSatNone", "No WinSAT Formal assessment found yet. Click 'Run WinSAT Formal' to evaluate.");
+                    txtWinSatStatus.Text = T("PCAssist_Bench_WinSatNone", "No assessment found yet. Click 'Run Assessment' to evaluate.");
                     vals = new string[] { "--", "--", "--", "--", "--", "--" };
                 }
                 else
                 {
-                    txtWinSatStatus.Text = T("PCAssist_Bench_WinSatLoaded", "Latest WinSAT Formal scores loaded.");
+                    txtWinSatStatus.Text = T("PCAssist_Bench_WinSatLoaded", "Latest Windows Experience Index scores loaded.");
                 }
 
                 for (int w = 0; w < 6; w++)
@@ -1790,7 +1790,7 @@ namespace OptiAssist.Addons.PCAssist
                 var result = await runFunc(_benchCts.Token);
                 if (result.Success)
                 {
-                    resultTxt.Text = string.Format("✅ {0}  ({1})\n{2}", result.PrimaryMetric, result.SecondaryMetric, result.Evaluation ?? result.BaselineComparison);
+                    resultTxt.Text = string.Format("✅ {0}  ({1})", result.PrimaryMetric, result.SecondaryMetric);
                     resultTxt.Foreground = GetResourceBrush("BrushSuccess", "#10B981");
                 }
                 else
