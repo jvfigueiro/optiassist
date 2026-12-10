@@ -937,6 +937,13 @@
                                             Visibility="Collapsed"
                                             ToolTip="Uninstall OptiAssist from this device and remove all shortcuts"
                                             Click="BtnUninstallApp_Click"/>
+                                    <Button x:Name="btnAboutCheckUpdates"
+                                            Content="🔄 Check for Updates"
+                                            Style="{StaticResource BtnDefault}"
+                                            Padding="14,0"
+                                            HorizontalAlignment="Left"
+                                            Margin="0,0,8,4"
+                                            Click="BtnAboutCheckUpdates_Click"/>
                                 </WrapPanel>
                             </StackPanel>
                         </Border>
@@ -1327,13 +1334,6 @@
                                             Padding="14,0"
                                             Margin="0,0,8,8"
                                             Click="BtnAboutLicense_Click"/>
-                                    <Button x:Name="btnAboutCheckUpdates"
-                                            Content="🔄 Check for Updates"
-                                            Style="{StaticResource BtnDefault}"
-                                            Height="32"
-                                            Padding="14,0"
-                                            Margin="0,0,8,8"
-                                            Click="BtnAboutCheckUpdates_Click"/>
                                 </WrapPanel>
                             </StackPanel>
                         </Border>
@@ -1352,13 +1352,7 @@
                                            FontWeight="Bold"
                                            FontSize="13"
                                            Foreground="{DynamicResource BrushAccent}"
-                                           Margin="0,0,0,2"/>
-                                <TextBlock x:Name="txtAboutAddonsSubtitle"
-                                           Text="Quick summary and AssemblyInfo metadata of all modular add-ons integrated into OptiAssist:"
-                                           FontSize="11"
-                                           Foreground="{DynamicResource BrushTextSecondary}"
-                                           Margin="0,0,0,10"
-                                           TextWrapping="Wrap"/>
+                                           Margin="0,0,0,10"/>
 
                                 <ItemsControl x:Name="icAboutAddonsList">
                                     <ItemsControl.ItemTemplate>
@@ -1373,7 +1367,6 @@
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="Auto" />
                                                         <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
 
                                                     <!-- Icon -->
@@ -1386,43 +1379,13 @@
                                                     <!-- Summary + AssemblyInfo Metadata -->
                                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                            <TextBlock Text="{Binding Name}" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource BrushTextPrimary}" VerticalAlignment="Center"/>
-                                                            <TextBlock Text=" (" FontSize="11" Foreground="{DynamicResource BrushTextMuted}" VerticalAlignment="Center"/>
-                                                            <TextBlock Text="{Binding AssemblyTitle}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextSecondary}" VerticalAlignment="Center"/>
-                                                            <TextBlock Text=")" FontSize="11" Foreground="{DynamicResource BrushTextMuted}" VerticalAlignment="Center"/>
+                                                            <TextBlock Text="{Binding AssemblyTitle}" FontWeight="Bold" FontSize="12" Foreground="{DynamicResource BrushTextPrimary}" VerticalAlignment="Center"/>
                                                             <TextBlock Text=" • v" Foreground="{DynamicResource BrushTextMuted}" FontSize="11" Margin="4,0,0,0" VerticalAlignment="Center"/>
                                                             <TextBlock Text="{Binding AssemblyVersion}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BrushAccent}" VerticalAlignment="Center"/>
                                                         </StackPanel>
                                                         <TextBlock Text="{Binding Description}" FontSize="11" Foreground="{DynamicResource BrushTextSecondary}" Margin="0,2,0,0" TextWrapping="Wrap"/>
-                                                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                                            <TextBlock Text="{Binding AssemblyProduct}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource BrushTextPrimary}"/>
-                                                            <TextBlock Text=" • " FontSize="10" Foreground="{DynamicResource BrushTextMuted}"/>
-                                                            <TextBlock Text="{Binding AssemblyDescription}" FontSize="10" Foreground="{DynamicResource BrushTextSecondary}"/>
-                                                            <TextBlock Text=" • " FontSize="10" Foreground="{DynamicResource BrushTextMuted}"/>
-                                                            <TextBlock Text="{Binding AssemblyCompany}" FontSize="10" Foreground="{DynamicResource BrushTextSecondary}"/>
-                                                        </StackPanel>
-                                                        <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                                                            <TextBlock Text="{Binding AssemblyCopyright}" FontSize="9" Foreground="{DynamicResource BrushTextMuted}"/>
-                                                            <TextBlock Text="  •  " FontSize="9" Foreground="{DynamicResource BrushTextMuted}"/>
-                                                            <TextBlock Text="{Binding DisplayPath}" FontSize="9" Foreground="{DynamicResource BrushTextMuted}"/>
-                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding AssemblyCompany}" FontSize="10" Foreground="{DynamicResource BrushTextMuted}" Margin="0,3,0,0"/>
                                                     </StackPanel>
-
-                                                    <!-- Status Badge -->
-                                                    <Border Grid.Column="2"
-                                                            Visibility="{Binding ModifyControlsVisibility}"
-                                                            Background="{DynamicResource BrushBgCard}"
-                                                            BorderBrush="{DynamicResource BrushBorderCard}"
-                                                            BorderThickness="1"
-                                                            CornerRadius="4"
-                                                            Padding="8,3"
-                                                            VerticalAlignment="Center"
-                                                            Margin="10,0,0,0">
-                                                        <TextBlock Text="{Binding StatusBadgeText}"
-                                                                   FontSize="10"
-                                                                   FontWeight="SemiBold"
-                                                                   Foreground="{DynamicResource BrushAccent}"/>
-                                                    </Border>
                                                 </Grid>
                                             </Border>
                                         </DataTemplate>

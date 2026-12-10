@@ -1298,12 +1298,38 @@ namespace OptiAssist.Addons.AppManager
         {
             try
             {
-                string args = !string.IsNullOrWhiteSpace(id) && !id.Contains("…") && !id.EndsWith("...")
-                    ? string.Format("uninstall --id \"{0}\" --exact --silent --accept-source-agreements", id)
-                    : string.Format("uninstall --name \"{0}\" --silent --accept-source-agreements", name);
+                bool hasCleanId = !string.IsNullOrWhiteSpace(id) && !id.Contains("…") && !id.EndsWith("...");
+                if (hasCleanId)
+                {
+                    if (RunWingetUninstall(string.Format("uninstall --id \"{0}\" --exact --silent --accept-source-agreements", id), logger))
+                        return true;
+                }
 
+                if (!string.IsNullOrWhiteSpace(name))
+                {
+                    if (RunWingetUninstall(string.Format("uninstall --name \"{0}\" --silent --accept-source-agreements", name), logger))
+                        return true;
+
+                    // Retry interactive winget uninstall for packages whose uninstaller does not support --silent
+                    if (RunWingetUninstall(string.Format("uninstall --name \"{0}\" --accept-source-agreements", name), logger))
+                        return true;
+                }
+
+                // Fallback: Windows Registry UninstallString / QuietUninstallString (for non-winget or ARP entries)
+                return TryUninstallFromRegistry(id, name, logger);
+            }
+            catch (Exception ex)
+            {
+                if (logger != null) logger("[WINGET UNINSTALL ERROR] " + ex.Message);
+                return false;
+            }
+        }
+
+        private static bool RunWingetUninstall(string args, Action<string> logger)
+        {
+            try
+            {
                 if (logger != null) logger("[WINGET UNINSTALL] winget " + args);
-
                 ProcessStartInfo psi = new ProcessStartInfo("winget", args)
                 {
                     UseShellExecute = false,
@@ -1328,9 +1354,88 @@ namespace OptiAssist.Addons.AppManager
             }
             catch (Exception ex)
             {
-                if (logger != null) logger("[WINGET UNINSTALL ERROR] " + ex.Message);
+                if (logger != null) logger("[WINGET UNINSTALL] " + ex.Message);
                 return false;
             }
+        }
+
+        private static bool TryUninstallFromRegistry(string id, string name, Action<string> logger)
+        {
+            string[] roots = new string[]
+            {
+                @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall",
+                @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"
+            };
+            Microsoft.Win32.RegistryKey[] hives = new Microsoft.Win32.RegistryKey[]
+            {
+                Microsoft.Win32.Registry.LocalMachine,
+                Microsoft.Win32.Registry.CurrentUser
+            };
+
+            string arpKeyHint = "";
+            if (!string.IsNullOrWhiteSpace(id) && id.StartsWith("ARP\\", StringComparison.OrdinalIgnoreCase))
+            {
+                int lastSlash = id.LastIndexOf('\\');
+                if (lastSlash >= 0 && lastSlash + 1 < id.Length)
+                {
+                    arpKeyHint = id.Substring(lastSlash + 1).TrimEnd('…', '.');
+                }
+            }
+
+            foreach (var hive in hives)
+            {
+                foreach (string rootPath in roots)
+                {
+                    try
+                    {
+                        using (var root = hive.OpenSubKey(rootPath, false))
+                        {
+                            if (root == null) continue;
+                            foreach (string subName in root.GetSubKeyNames())
+                            {
+                                using (var sub = root.OpenSubKey(subName, false))
+                                {
+                                    if (sub == null) continue;
+                                    string disp = (sub.GetValue("DisplayName") as string ?? "").Trim();
+                                    bool matchesName = !string.IsNullOrWhiteSpace(name) && !string.IsNullOrWhiteSpace(disp) &&
+                                        (string.Equals(disp, name, StringComparison.OrdinalIgnoreCase) ||
+                                         (name.EndsWith("…") && disp.StartsWith(name.TrimEnd('…'), StringComparison.OrdinalIgnoreCase)));
+                                    bool matchesArp = !string.IsNullOrEmpty(arpKeyHint) &&
+                                        subName.StartsWith(arpKeyHint, StringComparison.OrdinalIgnoreCase);
+
+                                    if (!matchesName && !matchesArp) continue;
+
+                                    string quiet = (sub.GetValue("QuietUninstallString") as string ?? "").Trim();
+                                    string uninst = (sub.GetValue("UninstallString") as string ?? "").Trim();
+                                    string cmdLine = !string.IsNullOrEmpty(quiet) ? quiet : uninst;
+                                    if (string.IsNullOrEmpty(cmdLine)) continue;
+
+                                    if (string.IsNullOrEmpty(quiet) &&
+                                        cmdLine.IndexOf("msiexec", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                                        cmdLine.IndexOf("/I", StringComparison.OrdinalIgnoreCase) >= 0)
+                                    {
+                                        cmdLine = System.Text.RegularExpressions.Regex.Replace(cmdLine, @"/I", "/X", System.Text.RegularExpressions.RegexOptions.IgnoreCase) + " /qn /norestart";
+                                    }
+
+                                    if (logger != null) logger("[REGISTRY UNINSTALL] " + cmdLine);
+                                    ProcessStartInfo psi = new ProcessStartInfo("cmd.exe", "/c " + cmdLine)
+                                    {
+                                        UseShellExecute = false,
+                                        CreateNoWindow = true
+                                    };
+                                    using (Process p = Process.Start(psi))
+                                    {
+                                        p.WaitForExit(180000);
+                                        if (p.ExitCode == 0) return true;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    catch { }
+                }
+            }
+            return false;
         }
     }
 }

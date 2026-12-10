@@ -57,6 +57,16 @@
         <SolidColorBrush x:Key="BrushNavChecked" Color="#E2E8F0"/>
         <SolidColorBrush x:Key="BrushInputBg" Color="#FFFFFF"/>
 
+        <!-- Theme-aware ToolTip Style (prevents white-on-light-gray text in Dark Mode) -->
+        <Style TargetType="ToolTip">
+            <Setter Property="Background" Value="{DynamicResource BrushBgCard}"/>
+            <Setter Property="Foreground" Value="{DynamicResource BrushTextPrimary}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BrushBorderCard}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="FontSize" Value="11.5"/>
+        </Style>
+
         <!-- Default Style for TextBlock -->
         <Style TargetType="TextBlock">
             <Setter Property="FontFamily" Value="Segoe UI, Segoe UI Variable, Arial"/>

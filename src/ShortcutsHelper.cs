@@ -1880,7 +1880,7 @@ OptiAssist provides system optimization, maintenance automation, and administrat
             StackPanel modStack = new StackPanel();
             TextBlock lblModTitle = new TextBlock
             {
-                Text = LocalizationHelper.Get("Welcome_Modules_Title", "4. Module Selection (Add-ons / Plugins)"),
+                Text = LocalizationHelper.Get("Welcome_Modules_Title", "4. Module Selection"),
                 FontSize = 13.5,
                 FontWeight = FontWeights.Bold,
                 Margin = new Thickness(0, 0, 0, 6)
@@ -1889,7 +1889,7 @@ OptiAssist provides system optimization, maintenance automation, and administrat
             modStack.Children.Add(lblModTitle);
             TextBlock lblModSub = new TextBlock
             {
-                Text = LocalizationHelper.Get("Welcome_Modules_Subtitle", "Choose which add-on modules to include. The Toolbox module is mandatory as the system core."),
+                Text = LocalizationHelper.Get("Welcome_Modules_Subtitle", "Choose which modules to include in the installation."),
                 FontSize = 11,
                 Margin = new Thickness(0, 0, 0, 14),
                 TextWrapping = TextWrapping.Wrap
@@ -1899,19 +1899,6 @@ OptiAssist provides system optimization, maintenance automation, and administrat
 
             StackPanel spModulesList = new StackPanel();
             var addonCheckboxes = new Dictionary<string, CheckBox>(StringComparer.OrdinalIgnoreCase);
-
-            CheckBox chkToolbox = new CheckBox
-            {
-                Content = LocalizationHelper.Get("Module_Toolbox_Required", "Toolbox (Mandatory Core Utility)"),
-                IsChecked = true,
-                IsEnabled = false,
-                FontSize = 12,
-                FontWeight = FontWeights.SemiBold,
-                Margin = new Thickness(0, 4, 0, 10)
-            };
-            chkToolbox.SetResourceReference(CheckBox.ForegroundProperty, "BrushTextPrimary");
-            spModulesList.Children.Add(chkToolbox);
-            addonCheckboxes["Toolbox"] = chkToolbox;
 
             string[] knownAddons = new string[] { "AppManager", "SystemCleaner", "StartupManager", "PCAssist" };
             foreach (var mod in knownAddons)
@@ -2079,9 +2066,8 @@ OptiAssist provides system optimization, maintenance automation, and administrat
                 tbDescPC.Text = LocalizationHelper.Get("Welcome_Mode_InstallPCDesc", "Installs OptiAssist to local drive (C:\\Program Files\\OptiAssist), creates Desktop and Start Menu shortcuts, and registers in Control Panel.");
                 tbHeadUsb.Text = LocalizationHelper.Get("Welcome_Mode_Usb", "Install to USB drive / External media");
                 tbDescUsb.Text = LocalizationHelper.Get("Welcome_Mode_UsbDesc", "Deploys a custom standalone copy to any chosen USB drive or partition.");
-                lblModTitle.Text = LocalizationHelper.Get("Welcome_Modules_Title", "4. Module Selection (Add-ons / Plugins)");
-                lblModSub.Text = LocalizationHelper.Get("Welcome_Modules_Subtitle", "Choose which add-on modules to include. The Toolbox module is mandatory as the system core.");
-                chkToolbox.Content = LocalizationHelper.Get("Module_Toolbox_Required", "Toolbox (Mandatory Core Utility)");
+                lblModTitle.Text = LocalizationHelper.Get("Welcome_Modules_Title", "4. Module Selection");
+                lblModSub.Text = LocalizationHelper.Get("Welcome_Modules_Subtitle", "Choose which modules to include in the installation.");
                 foreach (var pair in addonCheckboxes)
                 {
                     if (!pair.Key.Equals("Toolbox", StringComparison.OrdinalIgnoreCase))

@@ -2595,7 +2595,7 @@ namespace OptiAssist.Addons.SystemCleaner
             List<CleanerMlAction> allCleanerActions = new List<CleanerMlAction>();
             bool isWinCore = WindowsCoreCleanerIds.Contains(cleanerId);
             bool isDeepScan = string.Equals(cleanerId, "deepscan", StringComparison.OrdinalIgnoreCase);
-            string tabId = isDeepScan ? "options" : (isWinCore ? "windows" : "apps");
+            string tabId = isWinCore ? "windows" : "apps";
             string sectionId = isDeepScan ? "deep_scan" : cleanerId;
             string sectionIcon = GetCleanerIcon(cleanerId);
 
@@ -3228,7 +3228,8 @@ namespace OptiAssist.Addons.SystemCleaner
         private bool IsCleanerVisible(BaseCleaner cleaner)
         {
             if (cleaner == null) return false;
-            if (string.Equals(cleaner.TabId, "windows", StringComparison.OrdinalIgnoreCase)) return true;
+            if (string.Equals(cleaner.TabId, "windows", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(cleaner.SectionId, "deep_scan", StringComparison.OrdinalIgnoreCase)) return true;
             if (!_hideUninstalledApps) return true;
             return cleaner.IsInstalledOnSystem;
         }
@@ -4081,7 +4082,7 @@ namespace OptiAssist.Addons.SystemCleaner
 
             TextBlock tbDeepSub = new TextBlock
             {
-                Text = T("Cleaner_Options_DeepScan_Desc", "Recursively scans a chosen directory for residual files (.tmp, .bak, Thumbs.db, etc.). Select items below to include them in Analyze / Run Cleaner."),
+                Text = T("Cleaner_Options_DeepScan_Desc", "Choose the root directory for Deep Scan recursive cleanup (.tmp, .bak, Thumbs.db, etc.). You can select which Deep Scan options to run in the Applications tab."),
                 FontSize = 10.5,
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 0, 0, 8)
@@ -4122,31 +4123,6 @@ namespace OptiAssist.Addons.SystemCleaner
             gridDeepPicker.Children.Add(_txtDeepScanRoot);
             gridDeepPicker.Children.Add(_btnBrowseDeepScan);
             spDeepOpt.Children.Add(gridDeepPicker);
-
-            WrapPanel wpDeepChecks = new WrapPanel { Orientation = Orientation.Horizontal };
-            if (_allCleaners != null)
-            {
-                for (int d = 0; d < _allCleaners.Count; d++)
-                {
-                    BaseCleaner dc = _allCleaners[d];
-                    if (dc == null || !string.Equals(dc.SectionId, "deep_scan", StringComparison.OrdinalIgnoreCase)) continue;
-                    BaseCleaner capturedDc = dc;
-                    CheckBox chkDeep = new CheckBox
-                    {
-                        Content = dc.Name,
-                        IsChecked = dc.IsSelected,
-                        FontSize = 11,
-                        Margin = new Thickness(0, 3, 14, 3),
-                        Cursor = Cursors.Hand,
-                        ToolTip = dc.Description
-                    };
-                    chkDeep.SetResourceReference(CheckBox.ForegroundProperty, "BrushTextPrimary");
-                    chkDeep.Checked += (s, e) => { capturedDc.IsSelected = true; };
-                    chkDeep.Unchecked += (s, e) => { capturedDc.IsSelected = false; };
-                    wpDeepChecks.Children.Add(chkDeep);
-                }
-            }
-            spDeepOpt.Children.Add(wpDeepChecks);
 
             cardDeepScan.Child = spDeepOpt;
             spOptionsContent.Children.Add(cardDeepScan);
@@ -4721,61 +4697,6 @@ namespace OptiAssist.Addons.SystemCleaner
                     }
 
                     _pnlCategoriesContainer.Children.Add(cb);
-                }
-
-                // If Deep Scan section, add root folder picker row
-                if (string.Equals(secId, "deep_scan", StringComparison.OrdinalIgnoreCase))
-                {
-                    Border deepScanBox = new Border
-                    {
-                        Margin = new Thickness(18, 6, 0, 4),
-                        Padding = new Thickness(8),
-                        CornerRadius = new CornerRadius(4),
-                        BorderThickness = new Thickness(1)
-                    };
-                    deepScanBox.SetResourceReference(Border.BackgroundProperty, "BrushBgSidebar");
-                    deepScanBox.SetResourceReference(Border.BorderBrushProperty, "BrushBorderCard");
-
-                    StackPanel spDeep = new StackPanel();
-                    TextBlock lblRoot = new TextBlock
-                    {
-                        Text = T("Cleaner_Label_DeepScanRoot", "Deep Scan Root Directory:"),
-                        FontSize = 10,
-                        Margin = new Thickness(0, 0, 0, 4)
-                    };
-                    lblRoot.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
-                    spDeep.Children.Add(lblRoot);
-
-                    Grid gridPicker = new Grid();
-                    gridPicker.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                    gridPicker.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-                    _txtDeepScanRoot = new TextBox
-                    {
-                        Text = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-                        FontSize = 10,
-                        Height = 22,
-                        Margin = new Thickness(0, 0, 4, 0)
-                    };
-                    Grid.SetColumn(_txtDeepScanRoot, 0);
-
-                    _btnBrowseDeepScan = new Button
-                    {
-                        Content = "📁",
-                        Width = 26,
-                        Height = 22,
-                        Padding = new Thickness(0)
-                    };
-                    _btnBrowseDeepScan.SetResourceReference(Button.StyleProperty, "BtnDefault");
-                    _btnBrowseDeepScan.Click += BtnBrowseDeepScan_Click;
-                    Grid.SetColumn(_btnBrowseDeepScan, 1);
-
-                    gridPicker.Children.Add(_txtDeepScanRoot);
-                    gridPicker.Children.Add(_btnBrowseDeepScan);
-                    spDeep.Children.Add(gridPicker);
-
-                    deepScanBox.Child = spDeep;
-                    _pnlCategoriesContainer.Children.Add(deepScanBox);
                 }
             }
         }

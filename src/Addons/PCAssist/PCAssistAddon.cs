@@ -1468,6 +1468,7 @@ namespace OptiAssist.Addons.PCAssist
             benchGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             benchGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             benchGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            benchGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
             // 1. CPU Benchmark Card (Row 0, Col 0)
             Border cpuBenchCard = CreateCard();
@@ -1621,9 +1622,157 @@ namespace OptiAssist.Addons.PCAssist
             Grid.SetColumn(stressBenchCard, 1);
             benchGrid.Children.Add(stressBenchCard);
 
+            // 5. Windows Experience Index (WinSAT Formal) Card (Row 2, ColSpan 2)
+            Border winsatCard = CreateCard();
+            winsatCard.Margin = new Thickness(0, 12, 0, 0);
+            StackPanel winsatStack = new StackPanel();
+            winsatStack.Children.Add(CreateCardHeader("🏆 " + T("PCAssist_Bench_WinSatTitle", "Windows Experience Index (WinSAT Formal)")));
+            winsatStack.Children.Add(new TextBlock
+            {
+                Text = T("PCAssist_Bench_WinSatDesc", "Runs the official Windows System Assessment Tool (winsat formal) and displays classic Windows 7 style component scores (1.0 – 9.9)."),
+                FontSize = 12,
+                Foreground = GetResourceBrush("BrushTextSecondary", "#475569"),
+                Margin = new Thickness(0, 2, 0, 10),
+                TextWrapping = TextWrapping.Wrap
+            });
+
+            WrapPanel winsatHeaderRow = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 10) };
+            Button btnRunWinSat = CreateStyledButton("▶️ " + T("PCAssist_Bench_BtnWinSat", "Run WinSAT Formal"), GetResourceBrush("BrushAccent", "#0EA5E9"), Brushes.White);
+            TextBlock txtWinSatStatus = new TextBlock
+            {
+                FontSize = 11.5,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(12, 0, 0, 0),
+                Foreground = GetResourceBrush("BrushTextSecondary", "#475569")
+            };
+            winsatHeaderRow.Children.Add(btnRunWinSat);
+            winsatHeaderRow.Children.Add(txtWinSatStatus);
+            winsatStack.Children.Add(winsatHeaderRow);
+
+            ProgressBar pbWinSat = CreateMetricProgressBar();
+            pbWinSat.IsIndeterminate = true;
+            pbWinSat.Visibility = Visibility.Collapsed;
+            pbWinSat.Margin = new Thickness(0, 0, 0, 10);
+            winsatStack.Children.Add(pbWinSat);
+
+            System.Windows.Controls.Primitives.UniformGrid winsatScoresGrid = new System.Windows.Controls.Primitives.UniformGrid
+            {
+                Columns = 6,
+                HorizontalAlignment = HorizontalAlignment.Stretch
+            };
+            winsatStack.Children.Add(winsatScoresGrid);
+
+            Action refreshWinSatScores = () =>
+            {
+                winsatScoresGrid.Children.Clear();
+                string[] labels = new string[] { "Base Score", "Processor", "Memory (RAM)", "Graphics", "Gaming Graphics", "Primary Disk" };
+                string[] vals = ReadLatestWinSatScores();
+                if (vals == null)
+                {
+                    txtWinSatStatus.Text = T("PCAssist_Bench_WinSatNone", "No WinSAT Formal assessment found yet. Click 'Run WinSAT Formal' to evaluate.");
+                    vals = new string[] { "--", "--", "--", "--", "--", "--" };
+                }
+                else
+                {
+                    txtWinSatStatus.Text = T("PCAssist_Bench_WinSatLoaded", "Latest WinSAT Formal scores loaded.");
+                }
+
+                for (int w = 0; w < 6; w++)
+                {
+                    Border tile = new Border
+                    {
+                        CornerRadius = new CornerRadius(6),
+                        BorderThickness = new Thickness(1),
+                        Padding = new Thickness(8),
+                        Margin = new Thickness(w == 0 ? 0 : 4, 0, 0, 0)
+                    };
+                    tile.SetResourceReference(Border.BackgroundProperty, "BrushBgPrimary");
+                    tile.SetResourceReference(Border.BorderBrushProperty, w == 0 ? "BrushAccent" : "BrushBorderCard");
+
+                    StackPanel spTile = new StackPanel();
+                    TextBlock lbl = new TextBlock { Text = labels[w], FontSize = 10.5, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center };
+                    lbl.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
+                    TextBlock score = new TextBlock { Text = vals[w], FontSize = 18, FontWeight = FontWeights.Bold, TextAlignment = TextAlignment.Center, Margin = new Thickness(0, 2, 0, 0) };
+                    score.SetResourceReference(TextBlock.ForegroundProperty, w == 0 ? "BrushAccent" : "BrushTextPrimary");
+                    spTile.Children.Add(lbl);
+                    spTile.Children.Add(score);
+                    tile.Child = spTile;
+                    winsatScoresGrid.Children.Add(tile);
+                }
+            };
+            refreshWinSatScores();
+
+            btnRunWinSat.Click += async (s, e) =>
+            {
+                btnRunWinSat.IsEnabled = false;
+                pbWinSat.Visibility = Visibility.Visible;
+                txtWinSatStatus.Text = T("PCAssist_Bench_WinSatRunning", "Running 'winsat formal'... This may take 1–3 minutes.");
+                await Task.Run(() =>
+                {
+                    try
+                    {
+                        var psi = new System.Diagnostics.ProcessStartInfo("winsat.exe", "formal")
+                        {
+                            UseShellExecute = false,
+                            CreateNoWindow = true
+                        };
+                        using (var proc = System.Diagnostics.Process.Start(psi))
+                        {
+                            proc.WaitForExit(300000);
+                        }
+                    }
+                    catch { }
+                });
+                pbWinSat.Visibility = Visibility.Collapsed;
+                btnRunWinSat.IsEnabled = true;
+                refreshWinSatScores();
+            };
+
+            winsatCard.Child = winsatStack;
+            Grid.SetRow(winsatCard, 2);
+            Grid.SetColumn(winsatCard, 0);
+            Grid.SetColumnSpan(winsatCard, 2);
+            benchGrid.Children.Add(winsatCard);
+
             rootPanel.Children.Add(benchGrid);
 
             return rootPanel;
+        }
+
+        private static string[] ReadLatestWinSatScores()
+        {
+            try
+            {
+                string storeDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"Performance\WinSAT\DataStore");
+                if (!Directory.Exists(storeDir)) return null;
+                string[] files = Directory.GetFiles(storeDir, "*Formal.Assessment*.xml");
+                if (files == null || files.Length == 0) return null;
+                Array.Sort(files, (a, b) => File.GetLastWriteTimeUtc(b).CompareTo(File.GetLastWriteTimeUtc(a)));
+
+                var doc = new System.Xml.XmlDocument();
+                doc.Load(files[0]);
+                var sysNode = doc.SelectSingleNode("//WinSPR/SystemScore");
+                var cpuNode = doc.SelectSingleNode("//WinSPR/CpuScore");
+                var memNode = doc.SelectSingleNode("//WinSPR/MemoryScore");
+                var gfxNode = doc.SelectSingleNode("//WinSPR/GraphicsScore");
+                var d3dNode = doc.SelectSingleNode("//WinSPR/D3DScore");
+                var diskNode = doc.SelectSingleNode("//WinSPR/DiskScore");
+                if (sysNode == null || cpuNode == null) return null;
+
+                return new string[]
+                {
+                    sysNode.InnerText.Trim(),
+                    cpuNode.InnerText.Trim(),
+                    memNode != null ? memNode.InnerText.Trim() : "--",
+                    gfxNode != null ? gfxNode.InnerText.Trim() : "--",
+                    d3dNode != null ? d3dNode.InnerText.Trim() : "--",
+                    diskNode != null ? diskNode.InnerText.Trim() : "--"
+                };
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         private async Task ExecuteBench(Func<CancellationToken, Task<BenchResult>> runFunc, Button triggerBtn, ProgressBar pb, TextBlock resultTxt)
