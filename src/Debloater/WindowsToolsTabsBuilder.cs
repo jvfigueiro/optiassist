@@ -204,7 +204,7 @@ namespace OptiAssist.Debloater
             WrapPanel btnPanel = new WrapPanel()
             {
                 Orientation = Orientation.Horizontal,
-                HorizontalAlignment = HorizontalAlignment.Left,
+                HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 10, 0, 0)
             };
@@ -428,7 +428,8 @@ namespace OptiAssist.Debloater
                 Text = T("Debloater_Presets_Label", "Profiles:"),
                 FontSize = 11.5,
                 FontWeight = FontWeights.SemiBold,
-                Margin = new Thickness(2, 0, 0, 8)
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 0, 0, 8)
             };
             lblPresets.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
             profilesStack.Children.Add(lblPresets);
@@ -436,7 +437,7 @@ namespace OptiAssist.Debloater
             System.Windows.Controls.Primitives.UniformGrid presetGrid = new System.Windows.Controls.Primitives.UniformGrid()
             {
                 Columns = 4,
-                HorizontalAlignment = HorizontalAlignment.Stretch
+                HorizontalAlignment = HorizontalAlignment.Center
             };
 
             presetGrid.Children.Add(CreateProfilePresetButton("🎮 " + T("Debloater_Preset_Gaming", "Gaming PC"), "gaming", string.Equals(recProfileCode, "gaming", StringComparison.OrdinalIgnoreCase)));
@@ -1519,18 +1520,11 @@ namespace OptiAssist.Debloater
             btnSupportLifecycle.SetResourceReference(Button.StyleProperty, "BtnDefault");
             btnSupportLifecycle.Click += (s, e) =>
             {
-                bool isPtLoc = (LocalizationHelper.CurrentLanguage ?? "").StartsWith("pt", StringComparison.OrdinalIgnoreCase);
-                string lifeText = (compat != null)
-                    ? string.Format(
-                        isPtLoc
-                            ? "Edição Recomendada: {0}\n\n{1}\n\nDatas de Referência de Suporte (Fim de Serviço):\n• Windows 10 Home / Pro (22H2): 14 de outubro de 2025\n• Windows 10 Enterprise LTSC 2021: 12 de janeiro de 2027\n• Windows 10 IoT Enterprise LTSC 2021: 13 de janeiro de 2032\n• Windows 11 Home / Pro (23H2): 11 de novembro de 2025\n• Windows 11 Home / Pro (24H2): 13 de outubro de 2026\n• Windows 11 Enterprise LTSC 2024: 9 de outubro de 2029\n• Windows 11 IoT Enterprise LTSC 2024: 10 de outubro de 2034"
-                            : "Recommended Edition: {0}\n\n{1}\n\nReference Support Dates (End of Servicing):\n• Windows 10 Home / Pro (22H2): October 14, 2025\n• Windows 10 Enterprise LTSC 2021: January 12, 2027\n• Windows 10 IoT Enterprise LTSC 2021: January 13, 2032\n• Windows 11 Home / Pro (23H2): November 11, 2025\n• Windows 11 Home / Pro (24H2): October 13, 2026\n• Windows 11 Enterprise LTSC 2024: October 9, 2029\n• Windows 11 IoT Enterprise LTSC 2024: October 10, 2034",
-                        compat.RecommendedOsEdition,
-                        compat.LifecycleSummary)
-                    : (isPtLoc
-                        ? "Datas de Referência de Suporte (Fim de Serviço):\n• Windows 10 Home / Pro (22H2): 14 de outubro de 2025\n• Windows 10 IoT Enterprise LTSC 2021: 13 de janeiro de 2032\n• Windows 11 Home / Pro (24H2): 13 de outubro de 2026\n• Windows 11 IoT Enterprise LTSC 2024: 10 de outubro de 2034"
-                        : "Reference Support Dates (End of Servicing):\n• Windows 10 Home / Pro (22H2): October 14, 2025\n• Windows 10 IoT Enterprise LTSC 2021: January 13, 2032\n• Windows 11 Home / Pro (24H2): October 13, 2026\n• Windows 11 IoT Enterprise LTSC 2024: October 10, 2034");
-                OptiDialog.Show(lifeText, isPtLoc ? "OptiAssist - Ciclo de Vida de Suporte do Windows" : "OptiAssist - Windows Support Lifecycle", MessageBoxButton.OK, MessageBoxImage.Information);
+                try
+                {
+                    Process.Start(new ProcessStartInfo("https://learn.microsoft.com/pt-br/lifecycle/products/?products=windows") { UseShellExecute = true });
+                }
+                catch { }
             };
             specsActions.Children.Add(btnSupportLifecycle);
 
@@ -1558,9 +1552,17 @@ namespace OptiAssist.Debloater
             int cpuStatus = 1; // 0 = Not Compatible, 1 = Unknown/Not Tested, 2 = Compatible
             if (plat != null && plat.Cpu != null)
             {
+                string cn = (plat.Cpu.ProcessorNameString ?? "").ToLowerInvariant();
+                bool inferredModernCpu = plat.Cpu.ReleaseYear >= 2017 ||
+                    (plat.Cpu.ReleaseYear == 0 && plat.Cpu.HasSse42 && plat.Cpu.HasCmpxchg16b && !plat.Cpu.IsArm64Emulated &&
+                     ((plat.Oem != null && plat.Oem.BiosReleaseYear >= 2017) ||
+                      cn.Contains("ryzen") || cn.Contains("core ultra") || cn.Contains("epyc") ||
+                      cn.Contains("i3-1") || cn.Contains("i5-1") || cn.Contains("i7-1") || cn.Contains("i9-1") ||
+                      cn.Contains("i3-8") || cn.Contains("i5-8") || cn.Contains("i7-8") ||
+                      cn.Contains("i3-9") || cn.Contains("i5-9") || cn.Contains("i7-9") || cn.Contains("i9-9") ||
+                      cn.Contains("n100") || cn.Contains("n200")));
                 if (!plat.Cpu.HasSse42 || !plat.Cpu.HasCmpxchg16b || plat.Cpu.IsArm64Emulated) cpuStatus = 0;
-                else if (plat.Cpu.ReleaseYear >= 2017) cpuStatus = 2;
-                else if (plat.Cpu.ReleaseYear > 0 && plat.Cpu.ReleaseYear < 2017) cpuStatus = 1;
+                else if (inferredModernCpu) cpuStatus = 2;
                 else cpuStatus = 1;
             }
             spSpecs.Children.Add(CreateHardwareSpecRow("CPU:", cpuVal, cpuStatus));
@@ -1585,7 +1587,10 @@ namespace OptiAssist.Debloater
                     {
                         hasLegacyUnsupportedGpu = true;
                     }
-                    else if (g.IsDiscrete || gn.Contains("uhd") || gn.Contains("iris") || gn.Contains("radeon") || gn.Contains("rtx") || gn.Contains("gtx") || gn.Contains("arc"))
+                    else if (g.IsDiscrete || gn.Contains("uhd") || gn.Contains("iris") || gn.Contains("radeon") ||
+                             gn.Contains("rtx") || gn.Contains("gtx") || gn.Contains("arc") ||
+                             gn.Contains("hd graphics 4") || gn.Contains("hd graphics 5") || gn.Contains("hd graphics 6") ||
+                             gn.Contains("intel(r) graphics") || gn.Contains("intel graphics"))
                     {
                         hasModernGpu = true;
                     }
@@ -1610,12 +1615,31 @@ namespace OptiAssist.Debloater
             int stStatus = 1;
             if (plat != null && plat.Storage != null)
             {
-                stVal = string.Format("{0} ({1})", plat.Storage.SystemDiskMediaType, plat.Storage.SystemDiskBusType);
-                if (string.Equals(plat.Storage.SystemDiskMediaType, "SSD", StringComparison.OrdinalIgnoreCase) && !plat.Storage.IsSystemEmmcOrSd)
+                string mediaType = (plat.Storage.SystemDiskMediaType ?? "").Trim();
+                string busType = (plat.Storage.SystemDiskBusType ?? "").Trim();
+                bool isNvmeBus = string.Equals(busType, "NVMe", StringComparison.OrdinalIgnoreCase);
+                if (isNvmeBus && !string.Equals(mediaType, "SSD", StringComparison.OrdinalIgnoreCase))
+                {
+                    mediaType = "SSD";
+                }
+                if (!string.IsNullOrEmpty(mediaType) && !string.IsNullOrEmpty(busType))
+                {
+                    stVal = string.Format("{0} ({1})", mediaType, busType);
+                }
+                else if (!string.IsNullOrEmpty(mediaType))
+                {
+                    stVal = mediaType;
+                }
+                else if (!string.IsNullOrEmpty(busType))
+                {
+                    stVal = busType;
+                }
+
+                if ((string.Equals(mediaType, "SSD", StringComparison.OrdinalIgnoreCase) || isNvmeBus) && !plat.Storage.IsSystemEmmcOrSd)
                 {
                     stStatus = 2;
                 }
-                else if (plat.Storage.IsSystemEmmcOrSd || string.Equals(plat.Storage.SystemDiskMediaType, "HDD", StringComparison.OrdinalIgnoreCase))
+                else if (plat.Storage.IsSystemEmmcOrSd || string.Equals(mediaType, "HDD", StringComparison.OrdinalIgnoreCase))
                 {
                     stStatus = 1;
                 }
@@ -1968,7 +1992,8 @@ namespace OptiAssist.Debloater
             heroCard.Child = heroGrid;
             root.Children.Add(heroCard);
 
-            // 2. Security Status Summary Cards (Active / Attention / Inactive)
+            // 2. Security Status Summary Cards (Active / Attention / Inactive — clickable filters)
+            string secFilterMode = "all";
             Grid secSummaryGrid = new Grid() { Margin = new Thickness(0, 0, 0, 10) };
             secSummaryGrid.ColumnDefinitions.Add(new ColumnDefinition() { Width = new GridLength(1, GridUnitType.Star) });
             secSummaryGrid.ColumnDefinitions.Add(new ColumnDefinition() { Width = new GridLength(10) });
@@ -1999,7 +2024,7 @@ namespace OptiAssist.Debloater
 
             root.Children.Add(secSummaryGrid);
 
-            // 2. Security Controls List Card
+            // 3. Security Controls List Card
             Border listCard = new Border()
             {
                 CornerRadius = new CornerRadius(8),
@@ -2020,12 +2045,38 @@ namespace OptiAssist.Debloater
             lblSection.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
             spList.Children.Add(lblSection);
 
+            List<KeyValuePair<Border, SecurityFeatureLevel>> secRows = new List<KeyValuePair<Border, SecurityFeatureLevel>>();
             for (int i = 0; i < snap.Features.Count; i++)
             {
                 SecurityFeatureItem item = snap.Features[i];
                 if (item == null) continue;
-                spList.Children.Add(CreateSecurityFeatureRow(item, i == snap.Features.Count - 1));
+                Border rowEl = CreateSecurityFeatureRow(item, i == snap.Features.Count - 1);
+                spList.Children.Add(rowEl);
+                secRows.Add(new KeyValuePair<Border, SecurityFeatureLevel>(rowEl, item.Level));
             }
+
+            Action applySecFilter = () =>
+            {
+                cardActive.SetResourceReference(Border.BorderBrushProperty, secFilterMode == "active" ? "BrushSuccess" : "BrushBorderCard");
+                cardAttention.SetResourceReference(Border.BorderBrushProperty, secFilterMode == "attention" ? "BrushWarning" : "BrushBorderCard");
+                cardInactive.SetResourceReference(Border.BorderBrushProperty, secFilterMode == "inactive" ? "BrushDanger" : "BrushBorderCard");
+
+                for (int r = 0; r < secRows.Count; r++)
+                {
+                    bool visible = (secFilterMode == "all") ||
+                        (secFilterMode == "active" && secRows[r].Value == SecurityFeatureLevel.Protected) ||
+                        (secFilterMode == "attention" && secRows[r].Value == SecurityFeatureLevel.Warning) ||
+                        (secFilterMode == "inactive" && secRows[r].Value == SecurityFeatureLevel.Disabled);
+                    secRows[r].Key.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+                }
+            };
+
+            cardActive.Cursor = Cursors.Hand;
+            cardActive.MouseLeftButtonUp += (s, e) => { secFilterMode = (secFilterMode == "active") ? "all" : "active"; applySecFilter(); };
+            cardAttention.Cursor = Cursors.Hand;
+            cardAttention.MouseLeftButtonUp += (s, e) => { secFilterMode = (secFilterMode == "attention") ? "all" : "attention"; applySecFilter(); };
+            cardInactive.Cursor = Cursors.Hand;
+            cardInactive.MouseLeftButtonUp += (s, e) => { secFilterMode = (secFilterMode == "inactive") ? "all" : "inactive"; applySecFilter(); };
 
             listCard.Child = spList;
             root.Children.Add(listCard);

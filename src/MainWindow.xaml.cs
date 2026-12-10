@@ -4366,6 +4366,7 @@ namespace OptiAssist
                 bool isPtLoc = (LocalizationHelper.CurrentLanguage ?? "").StartsWith("pt", StringComparison.OrdinalIgnoreCase);
                 btnCustomizeCommonTasks.Content = isPtLoc ? "⚙️ Personalizar Tarefas Comuns..." : "⚙️ Personalize Common Tasks...";
                 btnCustomizeCommonTasks.ToolTip = LocalizationHelper.Get("Tooltip_CustomizeCommonTasks", "Customize common tasks, add new shortcuts, reorganize or remove buttons");
+                btnCustomizeCommonTasks.Visibility = IsPowerShellMode ? Visibility.Collapsed : Visibility.Visible;
             }
             if (txtCommonTasksEmpty != null)
             {

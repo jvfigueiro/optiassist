@@ -24,6 +24,7 @@
   "Msg_CategoryDeleted": "Category '{0}' and {1} action(s) deleted successfully.",
   "Msg_CategoryNameEmpty": "Category name cannot be empty.",
   "Msg_CategoryRenamed": "Category successfully renamed to '{0}'. {1} action(s) updated.",
+  "Msg_DismScanFinishedConfirm": "ScanHealth ('Dism /Online /Cleanup-Image /ScanHealth') finished (Exit Code: {0}).\n\nWould you like to continue and run 'Dism /Online /Cleanup-Image /RestoreHealth' to repair the Windows image?",
   "Msg_SelectCategoryFirst": "Please select an existing category first.",
   "Msg_Toolbox_ConfirmBatch": "Execute all {0} tasks in category '{1}' sequentially?",
   "Msg_ToolboxBusy": "A Toolbox action is already running in background. Please wait for it to complete.",

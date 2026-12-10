@@ -24,6 +24,7 @@
   "Msg_CategoryDeleted": "Categoria '{0}' e {1} ações foram excluídas com sucesso.",
   "Msg_CategoryNameEmpty": "O nome da categoria não pode ficar vazio.",
   "Msg_CategoryRenamed": "Categoria renomeada com sucesso para '{0}'. {1} ações foram atualizadas.",
+  "Msg_DismScanFinishedConfirm": "A verificação 'Dism /Online /Cleanup-Image /ScanHealth' foi concluída (Código de saída: {0}).\n\nDeseja continuar e executar 'Dism /Online /Cleanup-Image /RestoreHealth' para reparar a imagem do Windows?",
   "Msg_SelectCategoryFirst": "Selecione uma categoria existente primeiro.",
   "Msg_Toolbox_ConfirmBatch": "Executar todas as {0} tarefas da categoria '{1}' sequencialmente?",
   "Msg_ToolboxBusy": "Uma ação da Toolbox já está em execução em segundo plano. Aguarde o término.",

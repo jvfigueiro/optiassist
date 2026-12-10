@@ -1527,6 +1527,78 @@ namespace OptiAssist.Addons.Toolbox
                 _host.OpenLogWindow();
             }
 
+            if (string.Equals(item.id, "preset-dism-restorehealth", StringComparison.OrdinalIgnoreCase))
+            {
+                ExecuteDismScanThenRestore(item, runButton);
+                return;
+            }
+
+            RunSingleCommandItem(item, runButton);
+        }
+
+        private void ExecuteDismScanThenRestore(ToolboxCommandItem restoreItem, Button runButton)
+        {
+            ToolboxCommandItem scanItem = new ToolboxCommandItem()
+            {
+                id = restoreItem.id + "-scanhealth",
+                title = restoreItem.title + " (ScanHealth)",
+                description = restoreItem.description,
+                command = "DISM /Online /Cleanup-Image /ScanHealth",
+                category = restoreItem.category,
+                shell = "cmd",
+                wait_for_exit = true,
+                capture_output = restoreItem.capture_output,
+                requires_admin = restoreItem.requires_admin,
+                open_external_logs = restoreItem.open_external_logs,
+                timeout_seconds = restoreItem.timeout_seconds
+            };
+
+            HostLog("[TOOLBOX] Starting 'Dism /Online /Cleanup-Image /ScanHealth'...");
+            object originalContent = runButton != null ? runButton.Content : null;
+            if (runButton != null)
+            {
+                runButton.IsEnabled = false;
+                runButton.Content = "⏳...";
+            }
+
+            _runner.RunAsync(
+                scanItem,
+                (line, isErr) =>
+                {
+                    if (scanItem.capture_output)
+                    {
+                        HostLog(isErr ? "[TOOLBOX:STDERR] " + line : "[TOOLBOX] " + line);
+                    }
+                },
+                (scanResult) =>
+                {
+                    Application.Current.Dispatcher.BeginInvoke(new Action(() =>
+                    {
+                        HostLog(scanResult.Success
+                            ? string.Format("[TOOLBOX] ✔️ ScanHealth finished (Exit Code: 0 in {0} ms).", scanResult.ElapsedMilliseconds)
+                            : string.Format("[TOOLBOX] ⚠️ ScanHealth finished with Exit Code: {0} ({1} ms).", scanResult.ExitCode, scanResult.ElapsedMilliseconds));
+
+                        string prompt = string.Format(
+                            T("Msg_DismScanFinishedConfirm", "ScanHealth ('Dism /Online /Cleanup-Image /ScanHealth') finished (Exit Code: {0}).\n\nWould you like to continue and run 'Dism /Online /Cleanup-Image /RestoreHealth' to repair the Windows image?"),
+                            scanResult.ExitCode);
+
+                        MessageBoxResult choice = OptiDialog.Show(prompt, "OptiAssist - Toolbox", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                        if (choice == MessageBoxResult.Yes)
+                        {
+                            if (runButton != null) runButton.Content = originalContent;
+                            RunSingleCommandItem(restoreItem, runButton);
+                        }
+                        else if (runButton != null)
+                        {
+                            runButton.IsEnabled = true;
+                            runButton.Content = originalContent;
+                        }
+                    }));
+                });
+        }
+
+        private void RunSingleCommandItem(ToolboxCommandItem item, Button runButton)
+        {
             string headerLine = string.Format("[TOOLBOX] Starting '{0}' ({1}: {2})...",
                 item.title, item.shell.ToUpperInvariant(), item.command);
             HostLog(headerLine);

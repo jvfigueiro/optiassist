@@ -1,7 +1,7 @@
 [
     {
         "id":  "preset-christitus-winutil",
-        "title":  "Chris Titus WinUtil (Optimization Tool)",
+        "title":  "Chris Titus WinUtil",
         "description":  "Chris Titus Tech open-source utility for quick Windows adjustments, essential tweaks, and system configurations",
         "command":  "powershell -NoProfile -ExecutionPolicy Bypass -Command \"irm https://christitus.com/win | iex\"",
         "category":  "Community Tools",
@@ -14,7 +14,7 @@
     },
     {
         "id":  "preset-sfc-scannow",
-        "title":  "Scan \u0026 Repair System Files (SFC /scannow)",
+        "title":  "Scan \u0026 Repair System Files (SFC Method)",
         "description":  "Scans and repairs corrupted or missing Windows protected system files using System File Checker",
         "command":  "sfc /scannow",
         "category":  "Integrity \u0026 Repair",
@@ -27,7 +27,7 @@
     },
     {
         "id":  "preset-dism-restorehealth",
-        "title":  "Repair Windows Image (DISM RestoreHealth)",
+        "title":  "Repair Windows Image",
         "description":  "Scans and repairs corruption in the Windows Component Store (WinSxS) using DISM",
         "command":  "DISM /Online /Cleanup-Image /RestoreHealth",
         "category":  "Integrity \u0026 Repair",
@@ -40,7 +40,7 @@
     },
     {
         "id":  "preset-dism-sfc-combo",
-        "title":  "Complete System Repair (DISM + SFC Combo)",
+        "title":  "Complete System Repair",
         "description":  "Executes DISM RestoreHealth followed by SFC /scannow for in-depth system verification and repair",
         "command":  "DISM /Online /Cleanup-Image /RestoreHealth \u0026\u0026 sfc /scannow",
         "category":  "Integrity \u0026 Repair",
@@ -53,7 +53,7 @@
     },
     {
         "id":  "preset-chkdsk-c",
-        "title":  "Check Disk Integrity (CHKDSK C:)",
+        "title":  "Check Disk Integrity",
         "description":  "Performs a read-only scan for logical file system errors on volume C:",
         "command":  "chkdsk C:",
         "category":  "Integrity \u0026 Repair",
@@ -66,7 +66,7 @@
     },
     {
         "id":  "preset-fix-printer-rpc",
-        "title":  "Fix Network Printer RPC Error (0x11b / 0x709)",
+        "title":  "Fix Network Printer RPC Error",
         "description":  "Adjusts RpcAuthnLevelPrivacyEnabled in Spooler to restore network printer sharing after Windows updates",
         "command":  "reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\\Print\" /v RpcAuthnLevelPrivacyEnabled /t REG_DWORD /d 0 /f \u0026\u0026 net stop Spooler \u0026\u0026 net start Spooler",
         "category":  "Integrity \u0026 Repair",
@@ -79,7 +79,7 @@
     },
     {
         "id":  "preset-dualboot-clock",
-        "title":  "Fix Dual Boot Windows Clock (UTC / Linux)",
+        "title":  "Fix Dual Boot Windows Clock",
         "description":  "Configures Windows hardware clock to UTC (RealTimeIsUniversal) to prevent time desynchronization with Linux",
         "command":  "reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\\TimeZoneInformation\" /v RealTimeIsUniversal /t REG_DWORD /d 1 /f",
         "category":  "Integrity \u0026 Repair",
@@ -92,7 +92,7 @@
     },
     {
         "id":  "preset-fix-abnt2-keyboard",
-        "title":  "Fix ABNT2 Keyboard Slash \u0026 Question Mark Key (/ ?)",
+        "title":  "Fix ABNT2 Keyboard Slash \u0026 Question Mark Key",
         "description":  "Applies the ABNT2 Scancode Map registry fix so the '/ ?' key next to Right Shift works on foreign laptop chassis or replacement keyboards (requires reboot)",
         "command":  "reg add \"HKLM\\SYSTEM\\CurrentControlSet\\Control\\Keyboard Layout\" /v \"Scancode Map\" /t REG_BINARY /d 0000000000000000020000007300350000000000 /f",
         "category":  "Integrity \u0026 Repair",
@@ -105,7 +105,7 @@
     },
     {
         "id":  "preset-sync-internet-time",
-        "title":  "Synchronize Date \u0026 Time via Internet (NTP)",
+        "title":  "Synchronize Date \u0026 Time via Internet",
         "description":  "Enables and starts Windows Time service (w32time) and forces an immediate clock resynchronization with Internet NTP servers",
         "command":  "powershell -NoProfile -ExecutionPolicy Bypass -Command \"Write-Host \u0027Enabling and starting Windows Time service (w32time)...\u0027; Set-Service -Name w32time -StartupType Automatic -ErrorAction SilentlyContinue; Start-Service w32time -ErrorAction SilentlyContinue; Write-Host \u0027Resynchronizing clock with Internet time servers...\u0027; w32tm /resync /rediscover; Write-Host \u0027Current system date and time:\u0027; Get-Date -Format \u0027yyyy-MM-dd HH:mm:ss\u0027\"",
         "category":  "Integrity \u0026 Repair",
@@ -118,7 +118,7 @@
     },
     {
         "id":  "preset-wsreset-store",
-        "title":  "Repair \u0026 Reset Microsoft Store (wsreset -i)",
+        "title":  "Repair \u0026 Reset Microsoft Store",
         "description":  "Reinstalls and resets corrupted Microsoft Store components, registrations, and cache",
         "command":  "wsreset.exe -i",
         "category":  "Integrity \u0026 Repair",
@@ -131,7 +131,7 @@
     },
     {
         "id":  "preset-reinstall-winget",
-        "title":  "Repair \u0026 Re-register WinGet (Package Manager)",
+        "title":  "Repair \u0026 Re-register WinGet",
         "description":  "Re-registers Microsoft.DesktopAppInstaller package to restore the winget package manager CLI",
         "command":  "powershell -NoProfile -ExecutionPolicy Bypass -Command \"Write-Host \u0027Re-registering Microsoft.DesktopAppInstaller (WinGet)...\u0027; Add-AppxPackage -RegisterByFamilyName -MainPackage Microsoft.DesktopAppInstaller_8wekyb3d8bbwe -ErrorAction SilentlyContinue; Write-Host \u0027Verification:\u0027; winget --version\"",
         "category":  "Integrity \u0026 Repair",
@@ -157,7 +157,7 @@
     },
     {
         "id":  "preset-ipconfig-flushdns",
-        "title":  "Flush DNS Resolver Cache (ipconfig /flushdns)",
+        "title":  "Flush DNS Resolver Cache",
         "description":  "Clears local DNS resolver cache to fix domain resolution errors and outdated DNS records",
         "command":  "ipconfig /flushdns",
         "category":  "Network \u0026 Connectivity",
@@ -248,7 +248,7 @@
     },
     {
         "id":  "preset-compactos-query",
-        "title":  "Query System Compression State (CompactOS)",
+        "title":  "Query System Compression State",
         "description":  "Checks if Windows operating system binaries are compressed via compact.exe",
         "command":  "compact.exe /CompactOS:query",
         "category":  "System Optimization",
@@ -261,7 +261,7 @@
     },
     {
         "id":  "preset-winsat-formal",
-        "title":  "Run System Performance Benchmark (WinSAT Formal)",
+        "title":  "Run System Performance Benchmark",
         "description":  "Runs the complete Windows System Assessment Tool benchmark for CPU, memory, graphics, and storage",
         "command":  "winsat.exe formal",
         "category":  "System Optimization",
@@ -274,7 +274,7 @@
     },
     {
         "id":  "preset-powercfg-list",
-        "title":  "List Available Power Plans (PowerCfg)",
+        "title":  "List Available Power Plans",
         "description":  "Lists all installed power management schemes and highlights the currently active plan",
         "command":  "powercfg.exe /list",
         "category":  "System Optimization",

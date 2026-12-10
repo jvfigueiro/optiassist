@@ -111,7 +111,7 @@ namespace OptiAssist.Platform
             }
 
             // Layer C: Core 1st gen, Core 2, AM2/Phenom/Athlon <= 2010, Vision C/E, legacy chipsets
-            if (hasLegacyChipset || cpuYear < 2011 || string.Equals(uarch, "Core 2", StringComparison.OrdinalIgnoreCase) ||
+            if (hasLegacyChipset || (cpuYear > 0 && cpuYear < 2011) || string.Equals(uarch, "Core 2", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(uarch, "Nehalem", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(uarch, "Bonnell", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(uarch, "NetBurst", StringComparison.OrdinalIgnoreCase) ||
