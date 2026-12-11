@@ -609,5 +609,8 @@
     "Welcome_Notice_Text":  "OptiAssist is a powerful toolkit designed for IT professionals and power users that performs deep system administrative operations (including system integrity checks, DISM/SFC repairs, system cleaning, and startup adjustments). Administrative commands modify low-level Windows settings. Ensure you review and understand actions prior to executing them.",
     "Welcome_Notice_Title":  "1. Safety Warning \u0026 System Operation Risks",
     "Wizard_Btn_Back":  "← Back",
-    "Wizard_Btn_Next":  "Next →"
+    "Wizard_Btn_Next":  "Next →",
+    "OptiBoost_Msg_ApplySummaryTitle":  "The following optimizations were applied:",
+    "OptiBoost_Msg_RebootRecommended":  "Some changes require a system restart to take full effect. You can continue using your PC or restart now.\n\nWould you like to restart your computer now?",
+    "OptiBoost_Msg_ContinueOrReboot":  "All selected optimizations have been applied. You may continue using your PC or restart to ensure all changes take effect.\n\nWould you like to restart your computer now?"
 }

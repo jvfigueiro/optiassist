@@ -1243,9 +1243,9 @@ namespace OptiAssist.Addons.PCAssist
                 VerticalContentAlignment = VerticalAlignment.Center,
                 ToolTip = T("PCAssist_Sensors_SearchTip", "Filter sensors by hardware or sensor name (e.g. Temp, Fan, GPU, NVMe)")
             };
-            _txtSensorsSearch.SetResourceReference(TextBox.BackgroundProperty, "BrushBgInput");
+            _txtSensorsSearch.SetResourceReference(TextBox.BackgroundProperty, "BrushInputBg");
             _txtSensorsSearch.SetResourceReference(TextBox.ForegroundProperty, "BrushTextPrimary");
-            _txtSensorsSearch.SetResourceReference(TextBox.BorderBrushProperty, "BrushBorderInput");
+            _txtSensorsSearch.SetResourceReference(TextBox.BorderBrushProperty, "BrushBorderCard");
             _txtSensorsSearch.TextChanged += (s, e) =>
             {
                 if (_lastLhmSnapshot != null) RenderSensorsTab(_lastLhmSnapshot);

@@ -45,6 +45,7 @@ namespace OptiAssist.Debloater
         private Border _debloatProgressOverlay;
         private TextBlock _txtDebloatProgressTitle;
         private TextBlock _txtDebloatProgressItem;
+        private ProgressBar _pbDebloatProgress;
         private Button _btnDebloatProgressTerminal;
 
         public WindowsToolsTabsController(IOptiAssistHost host, Action<string> log, Action onQuickFixApplied)
@@ -635,6 +636,19 @@ namespace OptiAssist.Debloater
             };
             _txtDebloatProgressItem.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
             overlayCenter.Children.Add(_txtDebloatProgressItem);
+
+            _pbDebloatProgress = new ProgressBar()
+            {
+                Height = 8,
+                Width = 340,
+                Minimum = 0,
+                Maximum = 100,
+                Value = 0,
+                Margin = new Thickness(0, 0, 0, 14)
+            };
+            _pbDebloatProgress.SetResourceReference(ProgressBar.ForegroundProperty, "BrushAccent");
+            _pbDebloatProgress.SetResourceReference(ProgressBar.BackgroundProperty, "BrushBgPrimary");
+            overlayCenter.Children.Add(_pbDebloatProgress);
 
             _btnDebloatProgressTerminal = new Button()
             {
@@ -1308,6 +1322,20 @@ namespace OptiAssist.Debloater
                     ? T("OptiBoost_Overlay_RestorePoint", "🛡️ Creating Windows System Restore Point...")
                     : string.Format("✨ (1/{0}) {1}", tweaksToApply.Count, firstTitle);
             }
+            if (_pbDebloatProgress != null)
+            {
+                _pbDebloatProgress.Value = shouldCreateRestorePoint ? 5 : (100.0 / Math.Max(1, tweaksToApply.Count));
+            }
+
+            List<string> appliedTitles = new List<string>();
+            bool anyNeedsReboot = false;
+            for (int ti = 0; ti < tweaksToApply.Count; ti++)
+            {
+                DebloatTweakDefinition td = tweaksToApply[ti];
+                if (td == null) continue;
+                appliedTitles.Add("• " + T(td.titleKey, td.titleFallback));
+                if (td.needsReboot) anyNeedsReboot = true;
+            }
 
             System.Threading.ThreadPool.QueueUserWorkItem(state =>
             {
@@ -1329,6 +1357,8 @@ namespace OptiAssist.Debloater
                             {
                                 if (_txtDebloatProgressItem != null)
                                     _txtDebloatProgressItem.Text = string.Format("✨ ({0}/{1}) {2}", idx, total, tTitle);
+                                if (_pbDebloatProgress != null && total > 0)
+                                    _pbDebloatProgress.Value = Math.Min(100.0, (idx * 100.0) / total);
                             }));
                         }
                     });
@@ -1347,6 +1377,21 @@ namespace OptiAssist.Debloater
                     RebuildDebloaterView();
                     if (_securityHost != null) RebuildSecurityView();
                     if (_onQuickFixApplied != null) _onQuickFixApplied();
+
+                    string summaryHeader = T("OptiBoost_Msg_ApplySummaryTitle", "The following optimizations were applied:");
+                    string rebootAdvice = anyNeedsReboot
+                        ? T("OptiBoost_Msg_RebootRecommended", "Some changes require a system restart to take full effect. You can continue using your PC or restart now.\n\nWould you like to restart your computer now?")
+                        : T("OptiBoost_Msg_ContinueOrReboot", "All selected optimizations have been applied. You may continue using your PC or restart to ensure all changes take effect.\n\nWould you like to restart your computer now?");
+                    string fullSummary = summaryHeader + "\n\n" + string.Join("\n", appliedTitles.ToArray()) + "\n\n" + rebootAdvice;
+                    MessageBoxResult res = OptiDialog.Show(fullSummary, "OptiAssist - OptiBoost", MessageBoxButton.YesNo, MessageBoxImage.Information);
+                    if (res == MessageBoxResult.Yes)
+                    {
+                        try
+                        {
+                            Process.Start(new ProcessStartInfo("shutdown", "/r /t 5") { UseShellExecute = false, CreateNoWindow = true });
+                        }
+                        catch { }
+                    }
                 }));
             });
         }

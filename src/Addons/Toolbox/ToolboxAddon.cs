@@ -1136,9 +1136,12 @@ namespace OptiAssist.Addons.Toolbox
                 VerticalAlignment = VerticalAlignment.Center
             };
 
+            string itemTitle = GetLocalizedItemTitle(item);
+            string itemDesc = GetLocalizedItemDesc(item);
+
             TextBlock txtItemTitle = new TextBlock()
             {
-                Text = item.title,
+                Text = itemTitle,
                 FontSize = 12.5,
                 FontWeight = FontWeights.SemiBold,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -1147,11 +1150,11 @@ namespace OptiAssist.Addons.Toolbox
             txtItemTitle.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextPrimary");
             spLeft.Children.Add(txtItemTitle);
 
-            if (!string.IsNullOrWhiteSpace(item.description))
+            if (!string.IsNullOrWhiteSpace(itemDesc))
             {
                 TextBlock txtDesc = new TextBlock()
                 {
-                    Text = item.description,
+                    Text = itemDesc,
                     FontSize = 11,
                     Margin = new Thickness(0, 2, 0, 0),
                     TextWrapping = TextWrapping.Wrap
@@ -1648,6 +1651,26 @@ namespace OptiAssist.Addons.Toolbox
         }
 
         #endregion
+
+        private string GetLocalizedItemTitle(ToolboxCommandItem item)
+        {
+            if (item == null) return "";
+            if (!string.IsNullOrWhiteSpace(item.id) && item.id.StartsWith("preset-", StringComparison.OrdinalIgnoreCase))
+            {
+                return T("Preset_" + item.id + "_Title", item.title);
+            }
+            return item.title;
+        }
+
+        private string GetLocalizedItemDesc(ToolboxCommandItem item)
+        {
+            if (item == null) return "";
+            if (!string.IsNullOrWhiteSpace(item.id) && item.id.StartsWith("preset-", StringComparison.OrdinalIgnoreCase))
+            {
+                return T("Preset_" + item.id + "_Desc", item.description ?? "");
+            }
+            return item.description ?? "";
+        }
 
         public void OnLanguageChanged(string langCode)
         {

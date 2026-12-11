@@ -914,20 +914,7 @@ OptiAssist provides system optimization, maintenance automation, and administrat
             boxBorder.SetResourceReference(Border.BorderBrushProperty, "BrushBorderCard");
 
             ScrollViewer sv = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-            Func<string, UIElement> buildPlainView = (text) =>
-            {
-                TextBlock tb = new TextBlock
-                {
-                    Text = text,
-                    TextWrapping = TextWrapping.Wrap,
-                    FontFamily = new FontFamily("Consolas, Lucida Console, Segoe UI"),
-                    FontSize = 11.5,
-                    LineHeight = 18
-                };
-                tb.SetResourceReference(TextBlock.ForegroundProperty, "BrushTextSecondary");
-                return tb;
-            };
-            sv.Content = buildPlainView(GetGplNoticeText());
+            sv.Content = BuildFriendlyTextPanel(GetGplNoticeText());
             boxBorder.Child = sv;
             Grid.SetRow(boxBorder, 1);
             root.Children.Add(boxBorder);
@@ -937,7 +924,7 @@ OptiAssist provides system optimization, maintenance automation, and administrat
                 btnTabGpl.SetResourceReference(Button.StyleProperty, "BtnAccent");
                 btnTabThirdParty.SetResourceReference(Button.StyleProperty, "BtnDefault");
                 tbTitle.Text = LocalizationHelper.Get("About_License_Tag", "⚖️ License: GNU General Public License v3.0 (GNU GPLv3)");
-                sv.Content = buildPlainView(GetGplNoticeText());
+                sv.Content = BuildFriendlyTextPanel(GetGplNoticeText());
                 sv.ScrollToTop();
             };
 
@@ -971,6 +958,34 @@ OptiAssist provides system optimization, maintenance automation, and administrat
             FluentIcons.UpgradeVisualTree(root);
             ModernChromeHelper.ApplyChrome(win, root, win.Title, true);
             win.ShowDialog();
+        }
+
+        private static UIElement BuildFriendlyTextPanel(string text)
+        {
+            StackPanel panel = new StackPanel { Margin = new Thickness(2) };
+            if (string.IsNullOrWhiteSpace(text)) return panel;
+
+            string[] paragraphs = text.Split(new string[] { "\r\n\r\n", "\n\n" }, StringSplitOptions.RemoveEmptyEntries);
+            for (int i = 0; i < paragraphs.Length; i++)
+            {
+                string para = paragraphs[i].Trim();
+                if (string.IsNullOrEmpty(para)) continue;
+                bool isHeader = (i == 0) || para.StartsWith("===") || (para.Length < 60 && !para.Contains(".") && para.EndsWith(":"));
+                string cleanPara = para.Replace("===", "").Trim();
+                TextBlock tb = new TextBlock
+                {
+                    Text = cleanPara,
+                    TextWrapping = TextWrapping.Wrap,
+                    FontFamily = new FontFamily("Segoe UI"),
+                    FontSize = isHeader ? 12.5 : 11.5,
+                    FontWeight = isHeader ? FontWeights.SemiBold : FontWeights.Normal,
+                    LineHeight = 19,
+                    Margin = new Thickness(0, 0, 0, 8)
+                };
+                tb.SetResourceReference(TextBlock.ForegroundProperty, isHeader ? "BrushTextPrimary" : "BrushTextSecondary");
+                panel.Children.Add(tb);
+            }
+            return panel;
         }
 
         private static UIElement BuildThirdPartyMarkdownPanel(string markdown)
@@ -1680,6 +1695,8 @@ OptiAssist provides system optimization, maintenance automation, and administrat
                 return LocalizationHelper.Get("Nav_SystemCleaner", "System Cleaner");
             if (string.Equals(addonId, "StartupManager", StringComparison.OrdinalIgnoreCase))
                 return LocalizationHelper.Get("Nav_StartupManager", "Startup Manager");
+            if (string.Equals(addonId, "PCAssist", StringComparison.OrdinalIgnoreCase))
+                return LocalizationHelper.Get("Nav_HardwareMonitor", "Hardware Monitor");
             if (string.Equals(addonId, "MaintenanceReport", StringComparison.OrdinalIgnoreCase))
                 return LocalizationHelper.Get("Nav_MaintenanceReport", "Maintenance Report");
             return addonId;
@@ -1880,22 +1897,20 @@ OptiAssist provides system optimization, maintenance automation, and administrat
             lblLicTitle.SetResourceReference(TextBlock.ForegroundProperty, "BrushAccent");
             licStack.Children.Add(lblLicTitle);
 
-            TextBox txtTerms = new TextBox
+            Border termsBox = new Border
             {
-                Text = GetFullTermsAndConditionsText(),
-                IsReadOnly = true,
-                TextWrapping = TextWrapping.Wrap,
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Height = 135,
-                FontFamily = new FontFamily("Consolas, Lucida Console, Segoe UI"),
-                FontSize = 10.5,
-                Padding = new Thickness(10),
+                Height = 145,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(12),
                 Margin = new Thickness(0, 0, 0, 10)
             };
-            txtTerms.SetResourceReference(TextBox.BackgroundProperty, "BrushBgPrimary");
-            txtTerms.SetResourceReference(TextBox.ForegroundProperty, "BrushTextSecondary");
-            txtTerms.SetResourceReference(TextBox.BorderBrushProperty, "BrushBorderCard");
-            licStack.Children.Add(txtTerms);
+            termsBox.SetResourceReference(Border.BackgroundProperty, "BrushBgPrimary");
+            termsBox.SetResourceReference(Border.BorderBrushProperty, "BrushBorderCard");
+            ScrollViewer svTerms = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+            svTerms.Content = BuildFriendlyTextPanel(GetFullTermsAndConditionsText());
+            termsBox.Child = svTerms;
+            licStack.Children.Add(termsBox);
 
             CheckBox chkAccept = new CheckBox
             {
@@ -2227,7 +2242,7 @@ OptiAssist provides system optimization, maintenance automation, and administrat
                 lblWarnTitle.Text = LocalizationHelper.Get("Welcome_Notice_Title", "1. Safety Warning & System Operation Risks");
                 tbWarnText.Text = LocalizationHelper.Get("Welcome_Notice_Text", "OptiAssist is a powerful toolkit designed for IT professionals and power users that performs deep system administrative operations (including system integrity checks, DISM/SFC repairs, system cleaning, and startup adjustments). Administrative commands modify low-level Windows settings. Ensure you review and understand actions prior to executing them.");
                 lblLicTitle.Text = LocalizationHelper.Get("Welcome_License_Title", "2. Terms of Use & Software License (GNU GPLv3)");
-                txtTerms.Text = GetFullTermsAndConditionsText();
+                svTerms.Content = BuildFriendlyTextPanel(GetFullTermsAndConditionsText());
                 chkAccept.Content = LocalizationHelper.Get("Welcome_License_Chk", "I have read and agree to the Terms of Use and Software License (GNU GPLv3)");
                 lblModeTitle.Text = LocalizationHelper.Get("Welcome_Mode_Title", "3. How would you like to use OptiAssist?");
                 tbHeadRun.Text = LocalizationHelper.Get("Welcome_Mode_PortableMode", "Portable Mode");

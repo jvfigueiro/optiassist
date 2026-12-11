@@ -729,8 +729,115 @@ namespace OptiAssist.Addons.AppManager
         }
 
         #region WINGET UPGRADE
+        private static bool _wingetCheckedOnce = false;
+        private static readonly object _wingetEnsureLock = new object();
+
+        public static bool IsWingetAvailable()
+        {
+            try
+            {
+                ProcessStartInfo psi = new ProcessStartInfo("winget.exe", "--version")
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                };
+                using (Process p = Process.Start(psi))
+                {
+                    p.WaitForExit(5000);
+                    return p.ExitCode == 0;
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static bool EnsureWingetAvailable(Action<string> log)
+        {
+            lock (_wingetEnsureLock)
+            {
+                if (IsWingetAvailable())
+                {
+                    _wingetCheckedOnce = true;
+                    return true;
+                }
+
+                if (_wingetCheckedOnce) return false;
+                _wingetCheckedOnce = true;
+
+                if (log != null) log("[APP MANAGER] winget.exe not detected. Attempting automatic installation/registration...");
+
+                // 1. Try re-registering existing DesktopAppInstaller Appx package
+                try
+                {
+                    ProcessStartInfo psiReg = new ProcessStartInfo("powershell.exe",
+                        "-NoProfile -ExecutionPolicy Bypass -Command \"Add-AppxPackage -RegisterByFamilyName -MainPackage Microsoft.DesktopAppInstaller_8wekyb3d8bbwe -ErrorAction Stop\"")
+                    {
+                        UseShellExecute = false,
+                        CreateNoWindow = true,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true
+                    };
+                    using (Process p = Process.Start(psiReg))
+                    {
+                        p.WaitForExit(45000);
+                    }
+                    if (IsWingetAvailable())
+                    {
+                        if (log != null) log("[APP MANAGER] ✔️ WinGet registered successfully.");
+                        return true;
+                    }
+                }
+                catch { }
+
+                // 2. Download and install latest App Installer (aka.ms/getwinget)
+                string tempBundle = Path.Combine(Path.GetTempPath(), "Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle");
+                try
+                {
+                    if (log != null) log("[APP MANAGER] Downloading WinGet package from Microsoft (aka.ms/getwinget)...");
+                    ProcessStartInfo psiDl = new ProcessStartInfo("powershell.exe",
+                        string.Format("-NoProfile -ExecutionPolicy Bypass -Command \"[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri 'https://aka.ms/getwinget' -OutFile '{0}' -UseBasicParsing; Add-AppxPackage -Path '{0}'\"", tempBundle))
+                    {
+                        UseShellExecute = false,
+                        CreateNoWindow = true,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true
+                    };
+                    using (Process p = Process.Start(psiDl))
+                    {
+                        string stderr = p.StandardError.ReadToEnd();
+                        p.WaitForExit(180000);
+                        if (!string.IsNullOrWhiteSpace(stderr) && log != null)
+                        {
+                            log("[APP MANAGER] WinGet setup output: " + stderr.Trim());
+                        }
+                    }
+                    if (IsWingetAvailable())
+                    {
+                        if (log != null) log("[APP MANAGER] ✔️ WinGet installed successfully.");
+                        return true;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    if (log != null) log("[APP MANAGER] Failed to install WinGet automatically: " + ex.Message);
+                }
+                finally
+                {
+                    try { if (File.Exists(tempBundle)) File.Delete(tempBundle); } catch { }
+                }
+
+                if (log != null) log("[APP MANAGER] ⚠️ WinGet could not be installed automatically. Use Microsoft Store or App Installer.");
+                return false;
+            }
+        }
+
         public static List<WingetUpgradeItem> CheckAvailableUpgrades(Action<string> log)
         {
+            EnsureWingetAvailable(log);
             var list = new List<WingetUpgradeItem>();
             ProcessStartInfo psi = new ProcessStartInfo();
             psi.FileName = "winget.exe";

@@ -716,6 +716,96 @@ namespace OptiAssist.Addons.SystemCleaner
     /// Abstract base class modeled after BleachBit's modular cleaner option architecture.
     /// Every cleaner option exposes metadata, dry-run Scan(), and safe Clean() operations.
     /// </summary>
+    public class WinUtilScriptCleaner : BaseCleaner
+    {
+        private readonly bool _isTempCleanup;
+        private readonly bool _isDiskCleanup;
+
+        public WinUtilScriptCleaner(string id, string name, string description, string sectionTitle, bool isTempCleanup, bool isDiskCleanup)
+            : base(id, "windows_essential", sectionTitle, name, description, "🧹", isDiskCleanup, false, "", isTempCleanup)
+        {
+            TabId = "windows";
+            SectionId = "windows_essential";
+            SectionTitle = sectionTitle;
+            SectionIcon = "🧹";
+            _isTempCleanup = isTempCleanup;
+            _isDiskCleanup = isDiskCleanup;
+        }
+
+        public override ScanResult Scan(CleanerContext context)
+        {
+            ScanResult res = new ScanResult { CleanerId = Id };
+            if (_isTempCleanup)
+            {
+                string[] dirs = new string[]
+                {
+                    Path.GetTempPath(),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp")
+                };
+                foreach (string dir in dirs)
+                {
+                    try
+                    {
+                        if (!Directory.Exists(dir)) continue;
+                        foreach (string f in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
+                        {
+                            try
+                            {
+                                FileInfo fi = new FileInfo(f);
+                                if (fi.Exists) res.AddFile(f, fi.Length);
+                            }
+                            catch { }
+                        }
+                    }
+                    catch { }
+                }
+            }
+            else if (_isDiskCleanup)
+            {
+                res.AddFile("cleanmgr.exe /d C: /VERYLOWDISK + DISM /StartComponentCleanup /ResetBase", 0);
+            }
+            return res;
+        }
+
+        public override CleanResult Clean(CleanerContext context)
+        {
+            CleanResult res = new CleanResult { CleanerId = Id };
+            try
+            {
+                string script = _isTempCleanup
+                    ? "Remove-Item -Path \"$Env:Temp\\*\" -Recurse -Force -ErrorAction SilentlyContinue; Remove-Item -Path \"$Env:SystemRoot\\Temp\\*\" -Recurse -Force -ErrorAction SilentlyContinue"
+                    : "cleanmgr.exe /d C: /VERYLOWDISK; Dism.exe /online /Cleanup-Image /StartComponentCleanup /ResetBase";
+
+                if (context != null) context.Log("[SYSTEM CLEANER] Running: " + Name);
+                ProcessStartInfo psi = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -Command \"" + script.Replace("\"", "\\\"") + "\"")
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                };
+                using (Process p = Process.Start(psi))
+                {
+                    string stdout = p.StandardOutput.ReadToEnd();
+                    string stderr = p.StandardError.ReadToEnd();
+                    p.WaitForExit(600000);
+                    if (context != null)
+                    {
+                        if (!string.IsNullOrWhiteSpace(stdout)) context.Log(stdout.Trim());
+                        if (!string.IsNullOrWhiteSpace(stderr)) context.Log("[STDERR] " + stderr.Trim());
+                    }
+                    res.DeletedCount = 1;
+                }
+            }
+            catch (Exception ex)
+            {
+                res.ErrorOrLockedCount++;
+                res.Errors.Add(ex.Message);
+            }
+            return res;
+        }
+    }
+
     public abstract class BaseCleaner : INotifyPropertyChanged
     {
         private string _name;
@@ -3222,6 +3312,20 @@ namespace OptiAssist.Addons.SystemCleaner
         {
             LoadCleanerSettings();
             List<BaseCleaner> list = CleanerMlEngine.LoadAllCleanersFromXml(T, _currentLang);
+            list.Add(new WinUtilScriptCleaner(
+                "ctt-temp-remove",
+                T("Cleaner_CttTemp_Title", "Temporary Files - Remove"),
+                T("Cleaner_CttTemp_Desc", "Erases TEMP Folders."),
+                T("Cleaner_WinEssential_Title", "Windows Maintenance"),
+                true,
+                false));
+            list.Add(new WinUtilScriptCleaner(
+                "ctt-disk-cleanup",
+                T("Cleaner_CttDiskCleanup_Title", "Disk Cleanup - Run"),
+                T("Cleaner_CttDiskCleanup_Desc", "Runs Disk Cleanup on Drive C: and removes old Windows Updates."),
+                T("Cleaner_WinEssential_Title", "Windows Maintenance"),
+                false,
+                true));
             _allCleaners = new ObservableCollection<BaseCleaner>(list);
         }
 
