@@ -4608,12 +4608,12 @@ namespace OptiAssist
             if (txtSidebarVersion != null)
             {
                 string ver = GitHubUpdateChecker.GetCurrentVersion();
-                txtSidebarVersion.Text = IsPowerShellMode ? (ver + " BETA") : ver;
+                txtSidebarVersion.Text = IsPowerShellMode ? (ver + " PowerShell") : ver;
             }
             if (txtAboutVersion != null)
             {
                 string ver = GitHubUpdateChecker.GetCurrentVersion();
-                txtAboutVersion.Text = IsPowerShellMode ? ("OptiAssist v" + ver + " BETA") : ("OptiAssist v" + ver);
+                txtAboutVersion.Text = IsPowerShellMode ? ("OptiAssist v" + ver + " PowerShell") : ("OptiAssist v" + ver);
             }
             if (txtAboutAddonsTitle != null) txtAboutAddonsTitle.Text = LocalizationHelper.Get("About_Addons_Title", "🧩 About Plugins");
 
@@ -5356,7 +5356,7 @@ namespace OptiAssist
                     }
                     if (txtSidebarVersion != null)
                     {
-                        txtSidebarVersion.Text = IsPowerShellMode ? (curVer + " BETA") : curVer;
+                        txtSidebarVersion.Text = IsPowerShellMode ? (curVer + " PowerShell") : curVer;
                     }
 
                     if (res.Success)

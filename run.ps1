@@ -31,7 +31,7 @@ try {
     Write-Host @'
     %%%                     
   %%%%%%%                    OptiAssist
-  %%%%%%%%%%       *++++++   Version 1.3.S9 BETA
+  %%%%%%%%%%       *++++++   Version 1.3.S9 PowerShell
   %%%%%%%%%%%%% *+++++++++   Copyright (C) 2026 jvfigueiro
   %%%%%  %%%%%%%*++# *++++   https://jvfigueiro.com/projects/optiassist
   %%%%%  ++*#%%%%%%%%*++++ 
